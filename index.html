@@ -798,7 +798,8 @@ async function startSession(user){
     binders={}; metaSeed="";
     (r.data||[]).forEach(row=>{ if(row.id==="_meta") metaSeed=String((row.data||{}).seed||""); else binders[row.id]=normB(row.id,row.data); });
   }catch(e){
-    setBase("Tidak bisa menjangkau database. Ketuk di sini untuk mencoba lagi.","warn");
+    const det=[e&&e.code,e&&e.message].filter(Boolean).join(" ").slice(0,160);
+    setBase("Tidak bisa menjangkau database"+(det?" ["+det+"]":"")+". Ketuk di sini untuk mencoba lagi.","warn");
     failed=true; retryLoad=()=>startSession(user); return;
   }
   let migrated=0;
