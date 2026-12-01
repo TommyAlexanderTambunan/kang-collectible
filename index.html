@@ -516,7 +516,7 @@ const GENS=[
 const COVERS=[{n:"Navy",h:222,s:55},{n:"Merah",h:4,s:62},{n:"Emas",h:40,s:72},{n:"Zamrud",h:155,s:50},{n:"Laut",h:195,s:62},{n:"Ungu",h:275,s:48},{n:"Mawar",h:335,s:55},{n:"Grafit",h:215,s:10}];
 const RANKS=[[0,"Pemula"],[25,"Kolektor"],[75,"Ahli Binder"],[150,"Master Binder"],[300,"Elite"],[500,"Champion"],[800,"Legenda"],[1025,"Pokédex Lengkap"]];
 const STANDALONE=true;
-const APPV="v8";
+const APPV="v9";
 const LANGN={jp:"Jepang",id:"Indonesia",en:"Inggris",cn:"China"};
 const FLAGS={jp:"🇯🇵",id:"🇮🇩",en:"🇬🇧",cn:"🇨🇳"}, flagOf=c=>(c&&FLAGS[c.l])||"";
 let shLang="", shLangTouched=false;
@@ -1176,7 +1176,7 @@ $("#f-auto").addEventListener("click",async()=>{
   if(!/\d\s*\/\s*\d/.test($("#f-set").value)){ t.textContent="Isi set dan nomor kartu dulu (contoh 087/078) supaya harganya tepat."; return; }
   autoBusy=true; $("#f-auto").disabled=true; t.textContent="Mencari harga… bisa sampai 20 detik.";
   try{
-    const {data,error}=await sb.functions.invoke("harga",{body:{name:nm,number:$("#f-set").value,lang:shLang}});
+    const {data,error}=await sb.functions.invoke("harga",{body:{name:nm,number:$("#f-set").value,lang:shLang,set:$("#f-set").value,dex:isDex(b)?cur:0}});
     if(error) throw error; if(data&&data.error) throw new Error(data.error);
     const lines=(data.sources||[]).map(x=>(x.idr?"• "+x.name+": "+rp(Math.round(x.idr))+" ("+x.n+" data)":"• "+x.name+": "+x.note)).join("\n");
     if(data.estimate_idr){
@@ -1191,6 +1191,44 @@ $("#f-auto").addEventListener("click",async()=>{
 $("#f-price").addEventListener("click",()=>{ const q=priceQuery(); if(!q) return; window.open("https://www.google.com/search?q="+encodeURIComponent(q),"_blank","noopener"); });
 $("#f-n").addEventListener("input",()=>updateLinks());
 $("#f-lang").addEventListener("click",e=>{ const x=e.target.closest("button[data-l]"); if(!x) return; shLang=(shLang===x.dataset.l)?"":x.dataset.l; shLangTouched=true; paintLang(); });
+async function langOf(c){
+  const bl=await (await fetch(blobUrls[c.i])).blob();
+  const code=String(c.s||"").trim().split(/\s+/)[0]||"";
+  if(/\d/.test(code)&&!/\//.test(code)) return await detectLang(bl,{set:code});
+  const r=await ocrCard(bl); return (r&&r.lang)||"";
+}
+async function autoLangForSheet(bid,id){
+  const b=binders[bid], c=b&&b.cards[id]; if(!c||!c.i||c.l||c.lm||!blobUrls[c.i]) return;
+  const tok=ocrTok; $("#f-langtxt").textContent="Membaca bahasa dari foto…";
+  let lang=""; try{ lang=await langOf(c); }catch(e){}
+  if(lang&&!c.l&&!c.lm){ c.l=lang; touch(bid); }
+  if(tok!==ocrTok||cur!==id||shLangTouched) return;
+  if(lang){ shLang=lang; paintLang(); $("#f-langtxt").textContent=LANGN[lang]+" (dibaca otomatis dari foto). Ketuk bendera lain untuk mengoreksi."; updateLinks(); }
+  else paintLang();
+}
+let langPassRun=false;
+async function langPass(){
+  if(langPassRun||!canEdit()) return; langPassRun=true;
+  try{
+    const jobs=[]; Object.values(binders).forEach(b=>Object.keys(b.cards).forEach(k=>{ const c=b.cards[k]; if(c&&c.i&&!c.l&&!c.lm&&blobUrls[c.i]) jobs.push([b.id,Number(k)]); }));
+    if(!jobs.length){ try{localStorage.setItem("langpass_v9","1");}catch(e){} return; }
+    let got=0;
+    for(let n=0;n<jobs.length;n++){
+      paintStatus("Membaca bahasa kartu "+(n+1)+" dari "+jobs.length+"…","");
+      const [bid,id]=jobs[n], b=binders[bid], c=b&&b.cards[id]; if(!c||c.l||c.lm) continue;
+      let lang=""; try{ lang=await langOf(c); }catch(e){ if(n===0){ paintStatus(base,baseKind); return; } }
+      if(lang){ c.l=lang; touch(bid); got++; }
+    }
+    try{localStorage.setItem("langpass_v9","1");}catch(e){}
+    renderAll(); toast(got+" kartu terbaca bahasanya dari foto.");
+  } finally { langPassRun=false; paintStatus(base,baseKind); }
+}
+function startLangPass(){
+  let flag=null; try{ flag=localStorage.getItem("langpass_v9"); }catch(e){}
+  if(flag) return; let t=0;
+  const iv=setInterval(()=>{ t++; if(t>40){ clearInterval(iv); return; } if(canEdit()&&Object.keys(binders).length&&!langPassRun&&Object.values(binders).some(b=>Object.values(b.cards).some(c=>c&&c.i&&blobUrls[c.i]))){ clearInterval(iv); setTimeout(langPass,2000); } },3000);
+}
+startLangPass();
 function openSheet(id,fromList){
   if(!canEdit()) return;
   const b=B(); cur=id; const c=b.cards[id]; shOwn=!!c; shWant=!c&&!!(b.want&&b.want[id]);
@@ -1204,7 +1242,7 @@ function openSheet(id,fromList){
   $("#f-photo").hidden=false; $("#f-pick").disabled=!assetsApi; paintThumb();
   if(!assetsApi) sheetMsg("Unggah foto belum aktif di tampilan ini. Hanya pemilik atau editor binder yang bisa mengunggah.");
   $("#nextbtn").hidden=!assetsApi||id>=totalOf(b);
-  updateLinks(); syncSheet(); showSheet("#sheet"); (assetsApi?$("#f-pick"):$("#o1")).focus();
+  updateLinks(); syncSheet(); showSheet("#sheet"); if(c&&c.i&&!c.l&&!c.lm) autoLangForSheet(b.id,id); (assetsApi?$("#f-pick"):$("#o1")).focus();
 }
 function resizeImage(file){
   return new Promise((res,rej)=>{
