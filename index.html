@@ -515,6 +515,64 @@ async function loadPhotos(){
 }
 const fileDl={ async save(o){ const b=o.data instanceof Blob?o.data:new Blob([o.data],{type:"application/json"}); const u=URL.createObjectURL(b), a=document.createElement("a"); a.href=u; a.download=o.filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000); } };
 
+/* ---------- baca set dan nomor dari foto (hanya versi aplikasi mandiri) ---------- */
+let ocrWorker=null, ocrLoading=null;
+function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=()=>rej(new Error("skrip")); document.head.appendChild(s); }); }
+async function getOcr(){
+  if(ocrWorker) return ocrWorker;
+  if(!ocrLoading) ocrLoading=(async()=>{
+    if(!window.Tesseract) await loadScript("ocr/tesseract.min.js");
+    const w=await Tesseract.createWorker("eng",1,{workerPath:"ocr/worker.min.js",corePath:"ocr/",langPath:"ocr/",gzip:true});
+    await w.setParameters({tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789/ ",preserve_interword_spaces:"1"});
+    ocrWorker=w; return w;
+  })().catch(e=>{ ocrLoading=null; throw e; });
+  return ocrLoading;
+}
+function loadImg(file){ return new Promise((res,rej)=>{ const u=URL.createObjectURL(file), im=new Image(); im.onload=()=>{ URL.revokeObjectURL(u); res(im); }; im.onerror=()=>{ URL.revokeObjectURL(u); rej(new Error("gambar")); }; im.src=u; }); }
+function cropCanvas(im,fx,fy,fw,fh,maxW){
+  const land=im.width>im.height*1.1;
+  const sw=land?im.height:im.width, sh=land?im.width:im.height;
+  const full=document.createElement("canvas"), sc=Math.min(1,2000/Math.max(sw,sh));
+  full.width=Math.round(sw*sc); full.height=Math.round(sh*sc);
+  const x=full.getContext("2d");
+  if(land){ x.save(); x.translate(full.width/2,full.height/2); x.rotate(Math.PI/2); x.drawImage(im,-im.width*sc/2,-im.height*sc/2,im.width*sc,im.height*sc); x.restore(); }
+  else x.drawImage(im,0,0,full.width,full.height);
+  const cw=Math.round(full.width*fw), ch=Math.round(full.height*fh), up=Math.max(1,Math.min(3,maxW/cw));
+  const c=document.createElement("canvas"); c.width=Math.round(cw*up); c.height=Math.round(ch*up);
+  const cx=c.getContext("2d"); cx.imageSmoothingQuality="high";
+  cx.drawImage(full,Math.round(full.width*fx),Math.round(full.height*fy),cw,ch,0,0,c.width,c.height);
+  const d=cx.getImageData(0,0,c.width,c.height), a=d.data; let lo=255,hi=0;
+  for(let i=0;i<a.length;i+=4){ const g=(a[i]*.3+a[i+1]*.59+a[i+2]*.11)|0; a[i]=a[i+1]=a[i+2]=g; if(g<lo) lo=g; if(g>hi) hi=g; }
+  const span=Math.max(hi-lo,1);
+  for(let i=0;i<a.length;i+=4){ const g=Math.max(0,Math.min(255,((a[i]-lo)*255/span)|0)); a[i]=a[i+1]=a[i+2]=g; }
+  cx.putImageData(d,0,0); return c;
+}
+const RARITY=new Set(["AR","SAR","SR","UR","HR","RR","RRR","SSR","CHR","CSR","ACE","PR","PROMO","HP","EX","GX","VMAX","VSTAR","MEGA","TAG","TEAM","LV","NO","ILLUS","ILLUSTRATOR"]);
+function parseSetNo(raw){
+  const txt=String(raw||"").replace(/[|\\]/g,"/").replace(/\s+/g," ");
+  const m=[...txt.matchAll(/(\d{1,3})\s?\/\s?(\d{2,3})/g)];
+  if(!m.length) return null;
+  const mm=m[0], num=mm[1].padStart(3,"0")+"/"+mm[2];
+  const before=txt.slice(0,mm.index), after=txt.slice(mm.index+mm[0].length);
+  const cand=s=>(s.match(/[A-Za-z]{1,4}\d{0,2}[A-Za-z]{0,2}/g)||[]).filter(x=>x.length>=2&&!RARITY.has(x.toUpperCase())&&/[A-Za-z]/.test(x));
+  let code=cand(before).filter(x=>/^[A-Za-z]{1,4}\d{1,2}[A-Za-z]{0,2}$/.test(x)).pop()||cand(before).pop()||cand(after).filter(x=>/\d/.test(x))[0]||cand(after)[0]||"";
+  const cm=code.match(/^([A-Za-z]+)(\d{0,2})([A-Za-z]{0,2})$/);
+  if(cm) code=cm[1].toUpperCase()+cm[2]+cm[3].toLowerCase();
+  return {set:code,num,text:(code?code+" ":"")+num};
+}
+async function ocrCard(file){
+  const w=await getOcr(), im=await loadImg(file);
+  const tries=[[0,.68,.62,.32],[0,.7,1,.3],[0,.8,1,.2]];
+  let best=null;
+  for(const t of tries){
+    const c=cropCanvas(im,t[0],t[1],t[2],t[3],1600);
+    const r=await w.recognize(c), p=parseSetNo(r.data.text);
+    if(p&&p.set){ return p; }
+    if(p&&!best) best=p;
+  }
+  return best;
+}
+
 function normB(id,d){
   try{ d=JSON.parse(JSON.stringify(d||{})); }catch(e){ d={}; }
   const c=Number.isInteger(d.color)&&d.color>=0&&d.color<COVERS.length?d.color:0;
@@ -890,7 +948,7 @@ function toggle(id){
   }
 }
 let cur=0, shOwn=false, shWant=false, armed="", shPhoto=null, shPhotoUrl="", shRemove=false;
-let upChain=Promise.resolve();
+let upChain=Promise.resolve(), ocrTok=0;
 const sheetMsg=t=>{ $("#f-msg").textContent=t||""; };
 function dropPreview(){ if(shPhotoUrl){ URL.revokeObjectURL(shPhotoUrl); shPhotoUrl=""; } shPhoto=null; }
 function closeSheets(){ $("#scrim").hidden=true; $$(".sheet").forEach(s=>s.hidden=true); armed=""; dropPreview(); shRemove=false; }
@@ -996,7 +1054,18 @@ $("#f-file").addEventListener("change",async e=>{
   try{
     const bl=await resizeImage(f);
     dropPreview(); shPhoto=bl; shPhotoUrl=URL.createObjectURL(bl); shRemove=false; shOwn=true; syncSheet(); paintThumb(); sheetMsg("");
-  }catch(err){ sheetMsg("Foto tidak bisa dibaca. Coba foto lain."); }
+  }catch(err){ sheetMsg("Foto tidak bisa dibaca. Coba foto lain."); return; }
+  if(STANDALONE){
+    const tok=++ocrTok; sheetMsg("Membaca set dan nomor dari foto…");
+    try{
+      const r=await ocrCard(f); if(tok!==ocrTok) return;
+      if(r){
+        const inp=$("#f-set");
+        if(!inp.value.trim()){ inp.value=r.text; updateLinks(); sheetMsg("Terbaca: "+r.text+". Periksa dulu, ubah kalau keliru."); }
+        else sheetMsg("Dari foto terbaca: "+r.text+". Isian lama tidak diubah.");
+      } else sheetMsg("Set dan nomor tidak terbaca. Pastikan pojok kiri bawah kartu terlihat jelas, atau isi manual.");
+    }catch(err){ if(tok===ocrTok) sheetMsg("Pembaca teks belum bisa dipakai. Isi set dan nomor secara manual."); }
+  }
 });
 $("#f-rm").addEventListener("click",()=>{ dropPreview(); shRemove=true; paintThumb(); });
 $("#gob").addEventListener("click",()=>{ const b=B(); closeSheets(); page=pageOfId(b,cur); setView("binder"); });
