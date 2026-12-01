@@ -292,6 +292,21 @@ select{padding:10px 10px;border:1px solid var(--line);border-radius:10px;backgro
 .shimg{width:100%;border-radius:14px;display:block;border:1px solid var(--line)}
 #wantb[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 
+/* foto diperbesar */
+.zoom{position:absolute;z-index:4;right:5px;bottom:5px;width:30px;height:30px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:rgba(5,10,16,.72);color:#fff}
+.zoom::before{content:"";position:absolute;inset:-6px}
+.zoom svg{width:15px;height:15px}
+.grid.c4 .zoom{width:24px;height:24px}
+.mini.has,.thumb.has{cursor:zoom-in}
+#lb{position:fixed;inset:0;z-index:80;background:rgba(4,8,16,.985);display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:12px;
+  padding:max(56px,calc(env(safe-area-inset-top,0px) + 48px)) max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));touch-action:pinch-zoom}
+#lb img{max-width:100%;max-height:100%;min-height:0;object-fit:contain;border-radius:14px;box-shadow:0 20px 50px -10px rgba(0,0,0,.8);background:#fff}
+#lb figcaption{text-align:center;color:#EAF0FA;display:grid;gap:2px}
+#lb figcaption b{font:700 18px var(--font-display)}
+#lb figcaption span{font:500 13px var(--font-mono);color:#9FB0CC}
+#lb .lbx{position:absolute;top:max(12px,calc(env(safe-area-inset-top,0px) + 8px));right:max(12px,env(safe-area-inset-right,0px));width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;display:grid;place-items:center;padding:0}
+#lb{margin:0}
+
 /* toast & konfeti */
 .toast{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));max-width:min(92vw,420px);display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:14px;background:var(--toast-bg);color:var(--toast-ink);font-weight:600;font-size:14px;box-shadow:var(--shadow)}
 .toast .linkbtn{color:var(--toast-act);padding:2px 0;white-space:nowrap}
@@ -391,6 +406,7 @@ select{padding:10px 10px;border:1px solid var(--line);border-radius:10px;backgro
 <div class="toast" id="toast" role="status" hidden><span id="toast-t"></span><button class="linkbtn" id="toast-a" hidden></button></div>
 <div id="fx" aria-hidden="true"></div>
 <div id="scrim" hidden></div>
+<figure id="lb" hidden role="dialog" aria-modal="true" aria-label="Foto kartu diperbesar"><button type="button" class="lbx" id="lbx" aria-label="Tutup"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><img id="lbimg" alt="Foto kartu"><figcaption><b id="lbt"></b><span id="lbs"></span></figcaption></figure>
 
 <form id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title" hidden>
   <div class="shhead"><span id="sh-mini"></span><div style="min-width:0"><p class="eyebrow" id="sh-no"></p><h2 id="sh-title"></h2></div></div>
@@ -482,6 +498,7 @@ const SEED_UNDO=[645,887]; /* ikut terimpor di versi pdf1 padahal hanya terkena 
 /* Nomor Pokédex yang sudah dimiliki, dibaca dari scan binder (PDF 22-11-2026). Diimpor sekali. */
 const SEED=[1, 2, 16, 20, 40, 51, 52, 54, 61, 65, 87, 93, 100, 103, 110, 122, 128, 132, 162, 164, 192, 198, 200, 202, 214, 219, 220, 225, 227, 228, 229, 231, 241, 246, 257, 267, 269, 272, 275, 291, 292, 305, 307, 308, 310, 322, 324, 329, 330, 337, 351, 352, 358, 359, 361, 366, 369, 374, 381, 393, 400, 406, 407, 411, 424, 425, 429, 442, 447, 459, 462, 468, 476, 478, 479, 481, 494, 505, 508, 513, 528, 532, 539, 545, 546, 551, 554, 556, 558, 559, 563, 566, 570, 572, 573, 575, 588, 594, 598, 601, 604, 606, 609, 616, 618, 625, 627, 628, 629, 636, 640, 644, 648, 662, 665, 666, 667, 681, 692, 693, 694, 695, 705, 709, 714, 719, 735, 741, 742, 745, 750, 756, 764, 767, 769, 777, 779, 780, 787, 802, 814, 818, 821, 825, 826, 828, 831, 835, 840, 842, 845, 849, 852, 862, 872, 885, 886, 888, 889, 915, 918, 919, 921, 929, 935, 939, 940, 944, 945, 949, 950, 954, 956, 961, 962, 964, 965, 968, 972, 976, 981, 988, 989, 991, 995, 1000, 1012, 1014, 1016, 1018];
 const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const ZOOM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M11 8.5v5M8.5 11h5"/></svg>';
 const STAR='<svg viewBox="0 0 24 24" fill="currentColor" aria-label="dicari"><path d="M12 2.8l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.6 6.1 20.8l1.2-6.5L2.5 9.7l6.6-.9z"/></svg>';
 const REDUCE=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
@@ -619,7 +636,7 @@ function nearPages(b){
 const imgSrc=(bid,id,c)=>localImg[bid+":"+id]||(c&&c.i?(STANDALONE?(blobUrls[c.i]||""):"/_blob/"+c.i):"");
 function thumb(b,id,c,cls){
   const src=c?imgSrc(b.id,id,c):"";
-  return '<span class="mini'+(c?" own":"")+(cls?" "+cls:"")+'" style="--h:'+hueFor(b,id)+'">'+(src?'<img src="'+esc(src)+'" alt="" loading="lazy" decoding="async">':"")+'</span>';
+  return '<span class="mini'+(c?" own":"")+(src?" has":"")+(cls?" "+cls:"")+'" style="--h:'+hueFor(b,id)+'">'+(src?'<img src="'+esc(src)+'" alt="" loading="lazy" decoding="async">':"")+'</span>';
 }
 
 /* ---------- status & simpan ---------- */
@@ -801,6 +818,7 @@ function slot(b,id,c){
     +(src?'<img src="'+esc(src)+'" alt="" loading="lazy" decoding="async">':"")
     +'<button class="open" data-open="'+id+'" aria-label="'+esc(nm)+", nomor "+id+(c?", sudah punya":(w?", dicari":", belum punya"))+'">'
     +'<span class="no">#'+pad(b,id)+(w?STAR:"")+'</span><span class="nm">'+esc(nm)+'</span><span class="meta">'+esc(meta)+'</span></button>'
+    +(src?'<button class="zoom" data-zoom="'+id+'" aria-label="Perbesar foto '+esc(nm)+'">'+ZOOM+'</button>':"")
     +'<button class="tick" data-tick="'+id+'" aria-pressed="'+(!!c)+'" aria-label="'+(c?"Tandai belum punya ":"Tandai punya ")+esc(nm)+'">'+CHECK+'</button></div>';
 }
 function renderBinder(){
@@ -964,7 +982,7 @@ function syncSheet(){
 function paintThumb(){
   const b=B(); let src="";
   if(shPhotoUrl) src=shPhotoUrl; else if(!shRemove) src=imgSrc(b.id,cur,b.cards[cur]);
-  $("#f-thumb").innerHTML=src?'<img src="'+esc(src)+'" alt="Foto kartu">':"Belum ada foto";
+  $("#f-thumb").innerHTML=src?'<img src="'+esc(src)+'" alt="Foto kartu">':"Belum ada foto"; $("#f-thumb").classList.toggle("has",!!src);
   $("#f-rm").hidden=!src;
 }
 function updateLinks(){
@@ -993,7 +1011,7 @@ function resizeImage(file){
     const url=URL.createObjectURL(file), im=new Image();
     im.onload=()=>{
       URL.revokeObjectURL(url);
-      const W=360,H=504, c=document.createElement("canvas"); c.width=W; c.height=H;
+      const W=600,H=840, c=document.createElement("canvas"); c.width=W; c.height=H;
       const x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,W,H);
       if(im.width>im.height*1.1){
         const r=Math.max(H/im.width,W/im.height);
@@ -1070,6 +1088,8 @@ $("#f-file").addEventListener("change",async e=>{
     }catch(err){ if(tok===ocrTok) sheetMsg("Pembaca teks belum bisa dipakai. Isi set dan nomor secara manual."); }
   }
 });
+$("#f-thumb").addEventListener("click",()=>{ const im=$("#f-thumb img"); if(!im) return; $("#lbimg").src=im.src; $("#lbt").textContent=nameOf(B(),cur); $("#lbs").textContent="#"+pad(B(),cur); $("#lb").hidden=false; $("#lbx").focus(); });
+$("#sh-mini").addEventListener("click",e=>{ if(e.target.closest(".mini.has")) zoomCard(curId,cur); });
 $("#f-rm").addEventListener("click",()=>{ dropPreview(); shRemove=true; paintThumb(); });
 $("#gob").addEventListener("click",()=>{ const b=B(); closeSheets(); page=pageOfId(b,cur); setView("binder"); });
 $("#sheet").addEventListener("submit",e=>{
@@ -1147,6 +1167,16 @@ $("#asheet").addEventListener("submit",e=>{
   b.items.push(...add.slice(0,Math.max(room,0)));
   touch(b.id); closeSheets(); renderAll();
 });
+
+/* ---------- foto diperbesar ---------- */
+function zoomCard(bid,id){
+  const b=binders[bid]; if(!b) return; const c=b.cards[id], src=imgSrc(bid,id,c); if(!src) return;
+  $("#lbimg").src=src; $("#lbt").textContent=nameOf(b,id);
+  $("#lbs").textContent="#"+pad(b,id)+(c&&c.s?" · "+c.s:"")+(c&&c.k?" · "+c.k:"");
+  $("#lb").hidden=false; $("#lbx").focus();
+}
+function closeZoom(){ $("#lb").hidden=true; $("#lbimg").removeAttribute("src"); }
+$("#lb").addEventListener("click",closeZoom);
 
 /* ---------- bagikan & cadangan ---------- */
 let shareBlob=null, shareUrl="";
@@ -1262,7 +1292,7 @@ if(STANDALONE) $("#rescan").hidden=false;
 /* ---------- navigasi & input ---------- */
 $("#scrim").addEventListener("click",closeSheets);
 $$("[data-close]").forEach(b=>b.addEventListener("click",closeSheets));
-document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&!$("#scrim").hidden) closeSheets(); });
+document.addEventListener("keydown",e=>{ if(e.key!=="Escape") return; if(!$("#lb").hidden) closeZoom(); else if(!$("#scrim").hidden) closeSheets(); });
 document.addEventListener("error",e=>{
   const im=e.target; if(!im||im.tagName!=="IMG") return;
   const sl=im.closest(".slot"); if(sl) sl.classList.remove("hasimg");
@@ -1276,6 +1306,7 @@ $("#shelf").addEventListener("click",e=>{
 $("#today").addEventListener("click",e=>{ const t=e.target.closest("[data-tb]"); if(t) openBinder(t.dataset.tb,Number(t.dataset.tp)||1); });
 const gridEl=$("#grid");
 gridEl.addEventListener("click",e=>{
+  const z=e.target.closest("[data-zoom]"); if(z){ zoomCard(curId,Number(z.dataset.zoom)); return; }
   const t=e.target.closest("[data-tick]"); if(t){ toggle(Number(t.dataset.tick)); return; }
   const o=e.target.closest("[data-open]"); if(o) openSheet(Number(o.dataset.open),false);
 });
@@ -1291,7 +1322,7 @@ gridEl.addEventListener("pointerout",e=>{
   if(s&&!s.contains(e.relatedTarget)) ["--mx","--my","--rx","--ry"].forEach(k=>s.style.removeProperty(k));
 });
 $("#genchips").addEventListener("click",e=>{ const c=e.target.closest("[data-g]"); if(c) go(pageOfId(B(),GENS[Number(c.dataset.g)].a)); });
-$("#rows").addEventListener("click",e=>{ const o=e.target.closest("[data-open]"); if(o) openSheet(Number(o.dataset.open),true); });
+$("#rows").addEventListener("click",e=>{ const m=e.target.closest(".mini.has"); if(m){ const r=m.closest("[data-open]"); if(r){ zoomCard(curId,Number(r.dataset.open)); return; } } const o=e.target.closest("[data-open]"); if(o) openSheet(Number(o.dataset.open),true); });
 $("#near").addEventListener("click",e=>{ const n=e.target.closest("[data-p]"); if(n){ page=Number(n.dataset.p); setView("binder"); } });
 $("#gens").addEventListener("click",e=>{ const g=e.target.closest("[data-gen]"); if(g){ page=pageOfId(B(),GENS[Number(g.dataset.gen)].a); setView("binder"); } });
 $$(".nav button").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.v)));
