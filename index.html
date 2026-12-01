@@ -746,19 +746,45 @@ async function migrateLocal(){
   }catch(e){}
   return moved;
 }
-async function migratePhotos(){
+async function cloudPhotoNames(){
+  const have=new Set();
+  for(let off=0;off<100000;off+=1000){
+    const r=await sb.storage.from("photos").list(uid,{limit:1000,offset:off});
+    if(r.error) throw r.error;
+    const d=r.data||[]; d.forEach(f=>have.add(String(f.name).replace(/\.jpg$/,"")));
+    if(d.length<1000) break;
+  }
+  return have;
+}
+let syncingPhotos=false;
+async function syncLocalPhotos(){
+  if(syncingPhotos) return; syncingPhotos=true;
   try{
+    const need=new Set(); Object.values(binders).forEach(b=>Object.values(b.cards).forEach(c=>{ if(c&&c.i) need.add(c.i); }));
+    if(!need.size) return;
+    const have=await cloudPhotoNames();
     const d=await idb();
-    const items=await new Promise(res=>{ const out=[]; const rq=d.transaction("p","readonly").objectStore("p").openCursor(); rq.onsuccess=()=>{ const c=rq.result; if(c){ out.push([c.key,c.value]); c.continue(); } else res(out); }; rq.onerror=()=>res(out); });
-    if(!items.length) return;
-    flash("Memindahkan "+items.length+" foto ke database…");
-    let ok=0;
-    for(const [id,blob] of items){
-      const r=await sb.storage.from("photos").upload(uid+"/"+id+".jpg",blob,{contentType:"image/jpeg",upsert:true});
-      if(!r.error) ok++;
+    const keys=await new Promise(res=>{ const rq=d.transaction("p","readonly").objectStore("p").getAllKeys(); rq.onsuccess=()=>res(rq.result||[]); rq.onerror=()=>res([]); });
+    const todo=keys.filter(k=>need.has(k)&&!have.has(k));
+    if(!todo.length) return;
+    let ok=0, bad=0, lastErr="";
+    for(let n=0;n<todo.length;n+=3){
+      flash("Mengunggah foto dari HP ini: "+Math.min(n,todo.length)+"/"+todo.length);
+      await Promise.all(todo.slice(n,n+3).map(async id=>{
+        try{
+          const blob=await new Promise((res,rej)=>{ const rq=d.transaction("p","readonly").objectStore("p").get(id); rq.onsuccess=()=>res(rq.result); rq.onerror=()=>rej(rq.error); });
+          if(!blob){ bad++; return; }
+          const r=await sb.storage.from("photos").upload(uid+"/"+id+".jpg",blob,{contentType:"image/jpeg",upsert:true});
+          if(r.error){ bad++; lastErr=r.error.message; return; }
+          ok++; if(!blobUrls[id]) blobUrls[id]=URL.createObjectURL(blob);
+        }catch(e){ bad++; lastErr=String(e&&e.message||e); }
+      }));
     }
-    flash(ok+" dari "+items.length+" foto dipindahkan.");
-  }catch(e){}
+    renderAll();
+    if(bad) toast(ok+" foto terunggah, "+bad+" gagal"+(lastErr?" ("+lastErr.slice(0,60)+")":"")+". Buka aplikasi lagi untuk mencoba ulang.");
+    else toast(ok+" foto dari HP ini terunggah ke database.");
+  }catch(e){ flash("Sinkron foto gagal: "+String(e&&e.message||e).slice(0,80)); }
+  finally{ syncingPhotos=false; }
 }
 function authMsg(t){ $("#auth-msg").textContent=t||""; }
 function showAuth(sub){
@@ -803,13 +829,13 @@ async function startSession(user){
     failed=true; retryLoad=()=>startSession(user); return;
   }
   let migrated=0;
-  if(!Object.keys(binders).length&&!metaSeed){ migrated=await migrateLocal(); if(migrated){ migratePhotos().then(()=>loadCloudPhotos()); } }
+  if(!Object.keys(binders).length&&!metaSeed){ migrated=await migrateLocal(); }
   loaded=true; setBase("Tersimpan");
   const lo=$("#logout"); if(lo){ lo.hidden=false; lo.textContent="Keluar ("+userEmail+")"; }
   checkSeed(); renderAll();
   if(migrated) setTimeout(()=>flash("Data di HP ini dipindahkan ke database."),80);
   if(markDirtyPending()) markDirty();
-  loadCloudPhotos();
+  loadCloudPhotos().then(()=>syncLocalPhotos());
 }
 let retryLoad=null;
 function markDirtyPending(){ return dirtyIds.size>0||metaDirty; }
