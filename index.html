@@ -329,7 +329,7 @@ select{padding:10px 10px;border:1px solid var(--line);border-radius:10px;backgro
     <div class="today" id="today"></div>
     <div class="sech"><h2>Binder saya</h2><span class="sub" id="bcount"></span></div>
     <div class="shelf" id="shelf"></div>
-    <div class="foot"><button class="linkbtn" id="backup" style="justify-self:start">Cadangkan koleksi ke file</button><button class="linkbtn" id="restore" style="justify-self:start">Pulihkan dari file cadangan</button><input type="file" id="restorefile" accept=".json,application/json" hidden><small>Cadangan berisi daftar kartu, set, kondisi, nilai, dan catatan. Foto tidak ikut.</small></div>
+    <div class="foot"><button class="linkbtn" id="backup" style="justify-self:start">Cadangkan koleksi ke file</button><button class="linkbtn" id="rescan" style="justify-self:start" hidden>Baca ulang set dan nomor dari semua foto</button><button class="linkbtn" id="restore" style="justify-self:start">Pulihkan dari file cadangan</button><input type="file" id="restorefile" accept=".json,application/json" hidden><small>Cadangan berisi daftar kartu, set, kondisi, nilai, dan catatan. Foto tidak ikut.</small></div>
   </section>
 
   <section id="v-binder" hidden>
@@ -948,7 +948,7 @@ function toggle(id){
   }
 }
 let cur=0, shOwn=false, shWant=false, armed="", shPhoto=null, shPhotoUrl="", shRemove=false;
-let upChain=Promise.resolve(), ocrTok=0;
+let upChain=Promise.resolve(), ocrTok=0, setTyped=false;
 const sheetMsg=t=>{ $("#f-msg").textContent=t||""; };
 function dropPreview(){ if(shPhotoUrl){ URL.revokeObjectURL(shPhotoUrl); shPhotoUrl=""; } shPhoto=null; }
 function closeSheets(){ $("#scrim").hidden=true; $$(".sheet").forEach(s=>s.hidden=true); armed=""; dropPreview(); shRemove=false; }
@@ -973,7 +973,7 @@ function updateLinks(){
 function openSheet(id,fromList){
   if(!canEdit()) return;
   const b=B(); cur=id; const c=b.cards[id]; shOwn=!!c; shWant=!c&&!!(b.want&&b.want[id]);
-  dropPreview(); shRemove=false; sheetMsg("");
+  dropPreview(); shRemove=false; sheetMsg(""); setTyped=false; ocrTok++;
   $("#sh-mini").innerHTML=thumb(b,id,c,"lg"); $("#sh-no").textContent="#"+pad(b,id)+" · "+(isDex(b)?GENS[genOf(id)].s:b.name);
   $("#sh-title").textContent=nameOf(b,id);
   $("#f-set").value=c?c.s:""; $("#f-k").value=c?c.k:""; $("#f-c").value=c?c.c:""; $("#f-v").value=c&&c.v?String(c.v):"";
@@ -1046,7 +1046,7 @@ function commitSheet(){
 $("#o0").addEventListener("click",()=>{ shOwn=false; syncSheet(); });
 $("#o1").addEventListener("click",()=>{ shOwn=true; syncSheet(); $("#f-set").focus(); });
 $("#wantb").addEventListener("click",()=>{ shWant=!shWant; syncSheet(); });
-$("#f-set").addEventListener("input",updateLinks);
+$("#f-set").addEventListener("input",()=>{ setTyped=true; updateLinks(); });
 $("#f-pick").addEventListener("click",()=>$("#f-file").click());
 $("#f-file").addEventListener("change",async e=>{
   const f=e.target.files&&e.target.files[0]; e.target.value=""; if(!f) return;
@@ -1061,8 +1061,8 @@ $("#f-file").addEventListener("change",async e=>{
       const r=await ocrCard(f); if(tok!==ocrTok) return;
       if(r){
         const inp=$("#f-set");
-        if(!inp.value.trim()){ inp.value=r.text; updateLinks(); sheetMsg("Terbaca: "+r.text+". Periksa dulu, ubah kalau keliru."); }
-        else sheetMsg("Dari foto terbaca: "+r.text+". Isian lama tidak diubah.");
+        if(!setTyped||!inp.value.trim()){ inp.value=r.text; updateLinks(); sheetMsg("Terisi otomatis dari foto: "+r.text+". Periksa dulu, ubah kalau keliru."); }
+        else sheetMsg("Dari foto terbaca: "+r.text+". Isian yang kamu ketik tidak diubah.");
       } else sheetMsg("Set dan nomor tidak terbaca. Pastikan pojok kiri bawah kartu terlihat jelas, atau isi manual.");
     }catch(err){ if(tok===ocrTok) sheetMsg("Pembaca teks belum bisa dipakai. Isi set dan nomor secara manual."); }
   }
@@ -1229,6 +1229,32 @@ $("#restorefile").addEventListener("change",async e=>{
     flash("Cadangan dipulihkan: "+arr.length+" binder.");
   }catch(err){ flash("File cadangan tidak dikenali."); }
 });
+
+let rescanBusy=false;
+async function rescanAll(){
+  if(rescanBusy||!canEdit()) return;
+  const jobs=[];
+  Object.values(binders).forEach(b=>Object.keys(b.cards).forEach(k=>{ const c=b.cards[k]; if(c&&c.i&&blobUrls[c.i]) jobs.push([b.id,Number(k)]); }));
+  if(!jobs.length){ flash("Belum ada kartu dengan foto."); return; }
+  rescanBusy=true; const undo=[]; let filled=0, same=0, miss=0;
+  try{
+    for(let n=0;n<jobs.length;n++){
+      paintStatus("Membaca foto "+(n+1)+" dari "+jobs.length+"…","");
+      const [bid,id]=jobs[n], b=binders[bid], c=b&&b.cards[id]; if(!c) continue;
+      let r=null;
+      try{ const bl=await (await fetch(blobUrls[c.i])).blob(); r=await ocrCard(bl); }catch(e){ if(n===0){ flash("Pembaca teks belum bisa dipakai. Coba lagi saat terhubung internet."); rescanBusy=false; return; } }
+      if(!r||!r.set){ miss++; continue; }
+      if(c.s===r.text){ same++; continue; }
+      undo.push([bid,id,c.s]); c.s=r.text; touch(bid); filled++;
+    }
+  }finally{ rescanBusy=false; }
+  renderAll(); paintStatus(base,baseKind);
+  const msg=filled+" kartu diperbarui"+(same?", "+same+" sudah sama":"")+(miss?", "+miss+" tidak terbaca":"")+".";
+  if(filled) toast(msg,"Urungkan",()=>{ undo.forEach(([bid,id,old])=>{ const bb=binders[bid]; if(bb&&bb.cards[id]){ bb.cards[id].s=old; touch(bid); } }); renderAll(); });
+  else toast(msg);
+}
+$("#rescan").addEventListener("click",rescanAll);
+if(STANDALONE) $("#rescan").hidden=false;
 
 /* ---------- navigasi & input ---------- */
 $("#scrim").addEventListener("click",closeSheets);
