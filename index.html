@@ -529,7 +529,7 @@ async function getOcr(){
   return ocrLoading;
 }
 function loadImg(file){ return new Promise((res,rej)=>{ const u=URL.createObjectURL(file), im=new Image(); im.onload=()=>{ URL.revokeObjectURL(u); res(im); }; im.onerror=()=>{ URL.revokeObjectURL(u); rej(new Error("gambar")); }; im.src=u; }); }
-function cropCanvas(im,fx,fy,fw,fh,maxW){
+function cropCanvas(im,fx,fy,fw,fh,maxW,inv){
   const land=im.width>im.height*1.1;
   const sw=land?im.height:im.width, sh=land?im.width:im.height;
   const full=document.createElement("canvas"), sc=Math.min(1,2000/Math.max(sw,sh));
@@ -544,31 +544,34 @@ function cropCanvas(im,fx,fy,fw,fh,maxW){
   const d=cx.getImageData(0,0,c.width,c.height), a=d.data; let lo=255,hi=0;
   for(let i=0;i<a.length;i+=4){ const g=(a[i]*.3+a[i+1]*.59+a[i+2]*.11)|0; a[i]=a[i+1]=a[i+2]=g; if(g<lo) lo=g; if(g>hi) hi=g; }
   const span=Math.max(hi-lo,1);
-  for(let i=0;i<a.length;i+=4){ const g=Math.max(0,Math.min(255,((a[i]-lo)*255/span)|0)); a[i]=a[i+1]=a[i+2]=g; }
+  for(let i=0;i<a.length;i+=4){ let g=Math.max(0,Math.min(255,((a[i]-lo)*255/span)|0)); if(inv) g=255-g; a[i]=a[i+1]=a[i+2]=g; }
   cx.putImageData(d,0,0); return c;
 }
 const RARITY=new Set(["AR","SAR","SR","UR","HR","RR","RRR","SSR","CHR","CSR","ACE","PR","PROMO","HP","EX","GX","VMAX","VSTAR","MEGA","TAG","TEAM","LV","NO","ILLUS","ILLUSTRATOR"]);
 function parseSetNo(raw){
   const txt=String(raw||"").replace(/[|\\]/g,"/").replace(/\s+/g," ");
-  const m=[...txt.matchAll(/(\d{1,3})\s?\/\s?(\d{2,3})/g)];
-  if(!m.length) return null;
-  const mm=m[0], num=mm[1].padStart(3,"0")+"/"+mm[2];
+  const ms=[...txt.matchAll(/(\d{1,3})\s?\/\s?(\d{2,3})/g)];
+  if(!ms.length) return null;
+  const mm=ms[0], num=mm[1].padStart(3,"0")+"/"+mm[2];
   const before=txt.slice(0,mm.index), after=txt.slice(mm.index+mm[0].length);
-  const cand=s=>(s.match(/[A-Za-z]{1,4}\d{0,2}[A-Za-z]{0,2}/g)||[]).filter(x=>x.length>=2&&!RARITY.has(x.toUpperCase())&&/[A-Za-z]/.test(x));
-  let code=cand(before).filter(x=>/^[A-Za-z]{1,4}\d{1,2}[A-Za-z]{0,2}$/.test(x)).pop()||cand(before).pop()||cand(after).filter(x=>/\d/.test(x))[0]||cand(after)[0]||"";
+  const toks=s=>(s.match(/[A-Za-z0-9]{2,6}/g)||[]).filter(x=>!RARITY.has(x.toUpperCase()));
+  const withDigit=x=>/^[A-Za-z]{1,4}\d{1,2}[A-Za-z]{0,2}$/.test(x);
+  const bt=toks(before), at=toks(after);
+  let code=bt.filter(withDigit).pop()||at.filter(withDigit)[0]||"";
+  if(!code){ const last=bt[bt.length-1]; if(last&&/^[A-Z]{2,4}$/.test(last)&&before.trim().endsWith(last)) code=last; }
   const cm=code.match(/^([A-Za-z]+)(\d{0,2})([A-Za-z]{0,2})$/);
   if(cm) code=cm[1].toUpperCase()+cm[2]+cm[3].toLowerCase();
-  return {set:code,num,text:(code?code+" ":"")+num};
+  return {set:code,num,text:(code?code+" ":"")+num,score:(code?(/\d/.test(code)?3:2):1)};
 }
 async function ocrCard(file){
   const w=await getOcr(), im=await loadImg(file);
-  const tries=[[0,.68,.62,.32],[0,.7,1,.3],[0,.8,1,.2]];
+  const wins=[[0,.68,.62,.32],[0,.74,.7,.26],[0,.7,1,.3],[0,.8,1,.2]];
   let best=null;
-  for(const t of tries){
-    const c=cropCanvas(im,t[0],t[1],t[2],t[3],1600);
+  for(const t of wins) for(const inv of [false,true]){
+    const c=cropCanvas(im,t[0],t[1],t[2],t[3],1600,inv);
     const r=await w.recognize(c), p=parseSetNo(r.data.text);
-    if(p&&p.set){ return p; }
-    if(p&&!best) best=p;
+    if(p&&(!best||p.score>best.score)) best=p;
+    if(best&&best.score>=3) return best;
   }
   return best;
 }
