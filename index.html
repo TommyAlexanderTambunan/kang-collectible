@@ -516,7 +516,7 @@ const GENS=[
 const COVERS=[{n:"Navy",h:222,s:55},{n:"Merah",h:4,s:62},{n:"Emas",h:40,s:72},{n:"Zamrud",h:155,s:50},{n:"Laut",h:195,s:62},{n:"Ungu",h:275,s:48},{n:"Mawar",h:335,s:55},{n:"Grafit",h:215,s:10}];
 const RANKS=[[0,"Pemula"],[25,"Kolektor"],[75,"Ahli Binder"],[150,"Master Binder"],[300,"Elite"],[500,"Champion"],[800,"Legenda"],[1025,"Pokédex Lengkap"]];
 const STANDALONE=true;
-const APPV="v9";
+const APPV="v10";
 const LANGN={jp:"Jepang",id:"Indonesia",en:"Inggris",cn:"China"};
 const FLAGS={jp:"🇯🇵",id:"🇮🇩",en:"🇬🇧",cn:"🇨🇳"}, flagOf=c=>(c&&FLAGS[c.l])||"";
 let shLang="", shLangTouched=false;
@@ -1176,7 +1176,7 @@ $("#f-auto").addEventListener("click",async()=>{
   if(!/\d\s*\/\s*\d/.test($("#f-set").value)){ t.textContent="Isi set dan nomor kartu dulu (contoh 087/078) supaya harganya tepat."; return; }
   autoBusy=true; $("#f-auto").disabled=true; t.textContent="Mencari harga… bisa sampai 20 detik.";
   try{
-    const {data,error}=await sb.functions.invoke("harga",{body:{name:nm,number:$("#f-set").value,lang:shLang,set:$("#f-set").value,dex:isDex(b)?cur:0}});
+    const {data,error}=await Promise.race([sb.functions.invoke("harga",{body:{name:nm,number:$("#f-set").value,lang:shLang,set:$("#f-set").value,dex:isDex(b)?cur:0}}),new Promise((_,rej)=>setTimeout(()=>rej(new Error("Pencarian lebih dari 30 detik tanpa jawaban. Fungsi harga mungkin belum ter-deploy atau macet. Coba lagi.")),30000))]);
     if(error) throw error; if(data&&data.error) throw new Error(data.error);
     const lines=(data.sources||[]).map(x=>(x.idr?"• "+x.name+": "+rp(Math.round(x.idr))+" ("+x.n+" data)":"• "+x.name+": "+x.note)).join("\n");
     if(data.estimate_idr){
