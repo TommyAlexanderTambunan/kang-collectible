@@ -361,7 +361,7 @@ select{padding:10px 10px;border:1px solid var(--line);border-radius:10px;backgro
     <div class="today" id="today"></div>
     <div class="sech"><h2>Binder saya</h2><span class="sub" id="bcount"></span></div>
     <div class="shelf" id="shelf"></div>
-    <div class="foot"><button class="linkbtn" id="backup" style="justify-self:start">Cadangkan koleksi ke file</button><button class="linkbtn" id="rescan" style="justify-self:start" hidden>Baca ulang set dan nomor dari semua foto</button><button class="linkbtn" id="restore" style="justify-self:start">Pulihkan dari file cadangan</button><button class="linkbtn" id="logout" style="justify-self:start" hidden>Keluar</button><input type="file" id="restorefile" accept=".json,application/json" hidden><small>Cadangan berisi daftar kartu, set, kondisi, nilai, dan catatan. Foto tersimpan terpisah di database.</small></div>
+    <div class="foot"><button class="linkbtn" id="backup" style="justify-self:start">Cadangkan koleksi ke file</button><button class="linkbtn" id="rescan" style="justify-self:start" hidden>Baca ulang set dan nomor dari semua foto</button><button class="linkbtn" id="restore" style="justify-self:start">Pulihkan dari file cadangan</button><button class="linkbtn" id="syncphotos" style="justify-self:start" hidden>Cek dan unggah foto dari HP ini</button><button class="linkbtn" id="logout" style="justify-self:start" hidden>Keluar</button><input type="file" id="restorefile" accept=".json,application/json" hidden><small>Cadangan berisi daftar kartu, set, kondisi, nilai, dan catatan. Foto tersimpan terpisah di database.</small></div>
   </section>
 
   <section id="v-binder" hidden>
@@ -510,6 +510,7 @@ const GENS=[
 const COVERS=[{n:"Navy",h:222,s:55},{n:"Merah",h:4,s:62},{n:"Emas",h:40,s:72},{n:"Zamrud",h:155,s:50},{n:"Laut",h:195,s:62},{n:"Ungu",h:275,s:48},{n:"Mawar",h:335,s:55},{n:"Grafit",h:215,s:10}];
 const RANKS=[[0,"Pemula"],[25,"Kolektor"],[75,"Ahli Binder"],[150,"Master Binder"],[300,"Elite"],[500,"Champion"],[800,"Legenda"],[1025,"Pokédex Lengkap"]];
 const STANDALONE=true;
+const APPV="v3";
 const SB_URL="https://hsifvbrwfkybsrzgybbt.supabase.co", SB_KEY="sb_publishable_Biv-ZR0CwTo_UYRJjDAc-A_XWsxIajo";
 let sb=null, uid=null, userEmail="";
 const LOCALMSG=STANDALONE?"Tersimpan di database online":"Mode lokal: data hanya tersimpan di perangkat ini.";
@@ -757,15 +758,18 @@ async function cloudPhotoNames(){
   return have;
 }
 let syncingPhotos=false;
-async function syncLocalPhotos(){
-  if(syncingPhotos) return; syncingPhotos=true;
+async function syncLocalPhotos(manual){
+  if(syncingPhotos){ if(manual) alert("Sinkron foto sedang berjalan. Tunggu sebentar."); return; } syncingPhotos=true;
   try{
     const need=new Set(); Object.values(binders).forEach(b=>Object.values(b.cards).forEach(c=>{ if(c&&c.i) need.add(c.i); }));
-    if(!need.size) return;
     const have=await cloudPhotoNames();
     const d=await idb();
     const keys=await new Promise(res=>{ const rq=d.transaction("p","readonly").objectStore("p").getAllKeys(); rq.onsuccess=()=>res(rq.result||[]); rq.onerror=()=>res([]); });
     const todo=keys.filter(k=>need.has(k)&&!have.has(k));
+    if(manual){
+      const inCloud=[...need].filter(k=>have.has(k)).length, inLocal=[...need].filter(k=>keys.indexOf(k)>=0).length, lost=[...need].filter(k=>!have.has(k)&&keys.indexOf(k)<0).length;
+      alert("Versi aplikasi: "+APPV+"\nKartu yang punya foto: "+need.size+"\nSudah ada di database: "+inCloud+"\nAda di HP ini: "+inLocal+"\nAkan diunggah sekarang: "+todo.length+"\nFoto tidak ditemukan di mana pun: "+lost);
+    }
     if(!todo.length) return;
     let ok=0, bad=0, lastErr="";
     for(let n=0;n<todo.length;n+=3){
@@ -831,7 +835,7 @@ async function startSession(user){
   let migrated=0;
   if(!Object.keys(binders).length&&!metaSeed){ migrated=await migrateLocal(); }
   loaded=true; setBase("Tersimpan");
-  const lo=$("#logout"); if(lo){ lo.hidden=false; lo.textContent="Keluar ("+userEmail+")"; }
+  const lo=$("#logout"); if(lo){ lo.hidden=false; lo.textContent="Keluar ("+userEmail+") · "+APPV; } $("#syncphotos").hidden=false;
   checkSeed(); renderAll();
   if(migrated) setTimeout(()=>flash("Data di HP ini dipindahkan ke database."),80);
   if(markDirtyPending()) markDirty();
@@ -1374,6 +1378,7 @@ $("#backup").addEventListener("click",async()=>{
   }
 });
 
+$("#syncphotos").addEventListener("click",async()=>{ if(!loaded||mode!=="sb"){ alert("Belum masuk atau data belum selesai dimuat."); return; } await syncLocalPhotos(true); await loadCloudPhotos(); });
 $("#logout").addEventListener("click",async()=>{ if(!confirm("Keluar dari akun ini?")) return; try{ await sb.auth.signOut(); }catch(e){} location.reload(); });
 $("#restore").addEventListener("click",()=>{ if(canEdit()) $("#restorefile").click(); });
 $("#restorefile").addEventListener("change",async e=>{
