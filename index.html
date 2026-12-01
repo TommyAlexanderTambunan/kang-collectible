@@ -68,6 +68,7 @@ h1,h2,h3{font-family:var(--font-display);margin:0;text-wrap:balance}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .btn.danger{color:var(--warn);border-color:var(--warn);background:transparent}
 .btn.more{width:100%;margin-top:12px}
+#f-autotxt{white-space:pre-line}
 .linkbtn{border:0;background:transparent;color:var(--link);font-weight:600;padding:8px 0;font-size:14px}
 .iconbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;flex:none;padding:0}
 .iconbtn:disabled{opacity:.4;cursor:default}
@@ -287,6 +288,8 @@ select{padding:10px 10px;border:1px solid var(--line);border-radius:10px;backgro
 .swatches{display:flex;gap:10px;flex-wrap:wrap}
 .sw{width:36px;height:36px;border-radius:50%;border:2px solid transparent;padding:0;background:linear-gradient(160deg,hsl(var(--ch) var(--cs) 44%),hsl(var(--ch) var(--cs) 18%))}
 .sw[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--surface)}
+.seg.lang button{font-size:24px;padding:6px 4px;line-height:1.3}
+.seg.lang button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
 .links{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .links a{display:block;text-align:center;padding:10px;border-radius:10px;border:1px solid var(--line);color:var(--link);font-weight:600;font-size:13.5px;text-decoration:none}
 .shimg{width:100%;border-radius:14px;display:block;border:1px solid var(--line)}
@@ -361,7 +364,7 @@ select{padding:10px 10px;border:1px solid var(--line);border-radius:10px;backgro
     <div class="today" id="today"></div>
     <div class="sech"><h2>Binder saya</h2><span class="sub" id="bcount"></span></div>
     <div class="shelf" id="shelf"></div>
-    <div class="foot"><button class="linkbtn" id="backup" style="justify-self:start">Cadangkan koleksi ke file</button><button class="linkbtn" id="rescan" style="justify-self:start" hidden>Baca ulang set dan nomor dari semua foto</button><button class="linkbtn" id="restore" style="justify-self:start">Pulihkan dari file cadangan</button><button class="linkbtn" id="syncphotos" style="justify-self:start" hidden>Cek dan unggah foto dari HP ini</button><button class="linkbtn" id="logout" style="justify-self:start" hidden>Keluar</button><input type="file" id="restorefile" accept=".json,application/json" hidden><small>Cadangan berisi daftar kartu, set, kondisi, nilai, dan catatan. Foto tersimpan terpisah di database.</small></div>
+    <div class="foot"><button class="linkbtn" id="backup" style="justify-self:start">Cadangkan koleksi ke file</button><button class="linkbtn" id="rescan" style="justify-self:start" hidden>Baca ulang set, nomor, dan bahasa dari semua foto</button><button class="linkbtn" id="restore" style="justify-self:start">Pulihkan dari file cadangan</button><button class="linkbtn" id="syncphotos" style="justify-self:start" hidden>Cek dan unggah foto dari HP ini</button><button class="linkbtn" id="logout" style="justify-self:start" hidden>Keluar</button><input type="file" id="restorefile" accept=".json,application/json" hidden><small>Cadangan berisi daftar kartu, set, kondisi, nilai, dan catatan. Foto tersimpan terpisah di database.</small></div>
   </section>
 
   <section id="v-binder" hidden>
@@ -435,18 +438,21 @@ select{padding:10px 10px;border:1px solid var(--line);border-radius:10px;backgro
     <label>Foto kartu</label>
     <div class="photo"><div class="thumb" id="f-thumb">Belum ada foto</div>
       <div><button type="button" class="btn" id="f-pick">Unggah foto kartu</button><button type="button" class="linkbtn" id="f-rm" hidden>Hapus foto</button></div></div>
-    <div class="links" style="margin-top:10px"><a id="l-eb" href="#" target="_blank" rel="noopener noreferrer">Foto di eBay</a><a id="l-pc" href="#" target="_blank" rel="noopener noreferrer">Foto di PriceCharting</a></div>
-    <p class="hint">Buka salah satu, simpan foto kartunya ke HP, lalu ketuk Unggah foto kartu.</p>
     <p class="hint" id="f-msg" role="status"></p>
     <input type="file" id="f-file" accept="image/*" hidden>
   </div>
   <div id="f-nw" hidden><label for="f-n">Nama kartu</label><input class="field" id="f-n" type="text" autocomplete="off"></div>
   <div><label for="f-set">Set dan nomor kartu</label><input class="field" id="f-set" type="text" placeholder="contoh: SV8a 087/078" autocomplete="off"></div>
-  <div class="two">
-    <div><label for="f-k">Kondisi</label>
-      <select id="f-k"><option value="">Belum diisi</option><option value="NM">NM · Near Mint</option><option value="LP">LP · Lightly Played</option><option value="MP">MP · Moderately Played</option><option value="HP">HP · Heavily Played</option><option value="DMG">DMG · Rusak</option></select></div>
-    <div><label for="f-v">Nilai (Rp)</label><input class="field" id="f-v" type="text" inputmode="numeric" placeholder="contoh: 250000" autocomplete="off"></div>
-  </div>
+  <div id="f-langrow" hidden><label id="f-lang-l">Bahasa kartu</label>
+    <div class="seg lang" id="f-lang" role="group" aria-labelledby="f-lang-l">
+      <button type="button" data-l="jp" aria-pressed="false" aria-label="Jepang">🇯🇵</button>
+      <button type="button" data-l="id" aria-pressed="false" aria-label="Indonesia">🇮🇩</button>
+      <button type="button" data-l="en" aria-pressed="false" aria-label="Inggris">🇬🇧</button>
+      <button type="button" data-l="cn" aria-pressed="false" aria-label="China">🇨🇳</button>
+    </div>
+    <p class="hint" id="f-langtxt"></p></div>
+  <div><label for="f-v">Nilai (Rp)</label><input class="field" id="f-v" type="text" inputmode="numeric" placeholder="contoh: 250000" autocomplete="off"></div>
+  <div><button type="button" class="btn primary" id="f-auto" style="width:100%">Cari harga otomatis</button><p class="hint" id="f-autotxt" role="status"></p><button type="button" class="linkbtn" id="f-price">Atau cari sendiri di Google</button><p class="hint" id="f-pricetxt"></p></div>
   <div><label for="f-c">Catatan</label><input class="field" id="f-c" type="text" placeholder="contoh: foil, beli di event" autocomplete="off"></div>
   <button type="button" class="btn" id="wantb" aria-pressed="false" hidden>Masukkan ke daftar buru</button>
     <button type="button" class="linkbtn" id="gob" hidden>Lihat di halaman binder</button>
@@ -510,7 +516,10 @@ const GENS=[
 const COVERS=[{n:"Navy",h:222,s:55},{n:"Merah",h:4,s:62},{n:"Emas",h:40,s:72},{n:"Zamrud",h:155,s:50},{n:"Laut",h:195,s:62},{n:"Ungu",h:275,s:48},{n:"Mawar",h:335,s:55},{n:"Grafit",h:215,s:10}];
 const RANKS=[[0,"Pemula"],[25,"Kolektor"],[75,"Ahli Binder"],[150,"Master Binder"],[300,"Elite"],[500,"Champion"],[800,"Legenda"],[1025,"Pokédex Lengkap"]];
 const STANDALONE=true;
-const APPV="v3";
+const APPV="v8";
+const LANGN={jp:"Jepang",id:"Indonesia",en:"Inggris",cn:"China"};
+const FLAGS={jp:"🇯🇵",id:"🇮🇩",en:"🇬🇧",cn:"🇨🇳"}, flagOf=c=>(c&&FLAGS[c.l])||"";
+let shLang="", shLangTouched=false;
 const SB_URL="https://hsifvbrwfkybsrzgybbt.supabase.co", SB_KEY="sb_publishable_Biv-ZR0CwTo_UYRJjDAc-A_XWsxIajo";
 let sb=null, uid=null, userEmail="";
 const LOCALMSG=STANDALONE?"Tersimpan di database online":"Mode lokal: data hanya tersimpan di perangkat ini.";
@@ -601,7 +610,7 @@ function parseSetNo(raw){
   if(cm) code=cm[1].toUpperCase()+cm[2]+cm[3].toLowerCase();
   return {set:code,num,text:(code?code+" ":"")+num,score:(code?(/\d/.test(code)?3:2):1)};
 }
-async function ocrCard(file){
+async function ocrSetCard(file){
   const w=await getOcr(), im=await loadImg(file);
   const wins=[[0,.68,.62,.32],[0,.74,.7,.26],[0,.7,1,.3],[0,.8,1,.2]];
   let best=null;
@@ -612,6 +621,35 @@ async function ocrCard(file){
     if(best&&best.score>=3) return best;
   }
   return best;
+}
+
+const WORDS_EN=["weakness","resistance","retreat","illustrator","ability","opponent","damage","attack","energy","pokemon","evolves","discard"];
+const WORDS_ID=["kelemahan","resistansi","mundur","ilustrator","kemampuan","lawan","serangan","kerusakan","energi","kartu","pemain","buang"];
+function lev(a,b){ const m=a.length,n=b.length; if(Math.abs(m-n)>2) return 9; const d=[]; for(let i=0;i<=m;i++){ d[i]=[i]; } for(let j=1;j<=n;j++) d[0][j]=j; for(let i=1;i<=m;i++) for(let j=1;j<=n;j++) d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1)); return d[m][n]; }
+function countWords(tokens,list){ let n=0; for(const w of list){ const tol=w.length>=7?2:1; if(tokens.some(t=>t.length>=w.length-2&&lev(t,w)<=tol)) n++; } return n; }
+/* Bahasa dibaca dari teks di kartu: kata Inggris atau Indonesia terbaca jelas; kalau tidak terbaca sama sekali dan huruf Latin berantakan, dianggap huruf Jepang/China. Hasil ragu-ragu dikosongkan. */
+async function detectLang(file,setInfo){
+  const w=await getOcr(), im=await loadImg(file);
+  await w.setParameters({tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz ",preserve_interword_spaces:"1"});
+  let en=0,idn=0,confs=[];
+  try{
+    for(const t of [[0,.5,1,.5],[0,.42,1,.58]]){
+      const c=cropCanvas(im,t[0],t[1],t[2],t[3],1500,false), r=await w.recognize(c);
+      const tokens=String(r.data.text||"").toLowerCase().split(/[^a-z]+/).filter(x=>x.length>=3);
+      en=Math.max(en,countWords(tokens,WORDS_EN)); idn=Math.max(idn,countWords(tokens,WORDS_ID)); confs.push(r.data.confidence||0);
+      if(en>=3||idn>=3) break;
+    }
+  } finally { await w.setParameters({tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789/ ",preserve_interword_spaces:"1"}); }
+  if(en>=2&&en>idn) return "en";
+  if(idn>=2&&idn>en) return "id";
+  const conf=confs.length?Math.max.apply(null,confs):0, code=(setInfo&&setInfo.set)||"";
+  if(en+idn<=1&&conf<62&&code&&/\d/.test(code)) return /^(CS|CB|CM|CSV|CSM)\d/i.test(code)?"cn":"jp";
+  return "";
+}
+async function ocrCard(file){
+  const r=await ocrSetCard(file); let lang="";
+  try{ lang=await detectLang(file,r); }catch(e){}
+  return r?Object.assign({},r,{lang}):(lang?{set:"",text:"",num:"",score:0,lang}:null);
 }
 
 function normB(id,d){
@@ -940,7 +978,7 @@ function renderHome(){
 }
 function slot(b,id,c){
   const nm=nameOf(b,id), src=c?imgSrc(b.id,id,c):"", w=!c&&b.want&&b.want[id];
-  const meta=c?[c.s,c.k].filter(Boolean).join(" · "):(w?"dicari":"kosong");
+  const meta=c?[flagOf(c),c.s].filter(Boolean).join(" "):(w?"dicari":"kosong");
   return '<div class="slot'+(c?" own":"")+(src?" hasimg":"")+(w?" want":"")+'" data-n="'+id+'" style="--h:'+hueFor(b,id)+'">'
     +(src?'<img src="'+esc(src)+'" alt="" loading="lazy" decoding="async">':"")
     +'<button class="open" data-open="'+id+'" aria-label="'+esc(nm)+", nomor "+id+(c?", sudah punya":(w?", dicari":", belum punya"))+'">'
@@ -1006,7 +1044,7 @@ function renderList(){
   $("#lgen").hidden=!isDex(b);
   $("#rows").innerHTML=shown.map(id=>{
     const c=b.cards[id], w=!c&&b.want&&b.want[id];
-    const sub=c?[c.s,c.k,c.c].filter(Boolean).join(" · "):"";
+    const sub=c?[[flagOf(c),c.s].filter(Boolean).join(" "),c.c].filter(Boolean).join(" · "):"";
     return '<li><button class="row" data-open="'+id+'">'+thumb(b,id,c)+'<span class="rt"><span class="rn">#'+pad(b,id)+(w?STAR:"")+'</span><b>'+esc(nameOf(b,id))+'</b>'+(sub?'<small>'+esc(sub)+'</small>':"")+'</span>'
       +'<span class="rv">'+(c&&c.v?'<em>'+rp(c.v)+'</em>':"")+'<span class="pill'+(c?" on":"")+'">'+(c?"Punya":(w?"Dicari":"Belum"))+'</span></span></button></li>';
   }).join("");
@@ -1103,7 +1141,8 @@ function closeSheets(){ $("#scrim").hidden=true; $$(".sheet").forEach(s=>s.hidde
 function showSheet(id){ $("#scrim").hidden=false; $(id).hidden=false; }
 function syncSheet(){
   $("#o0").setAttribute("aria-pressed",String(!shOwn)); $("#o1").setAttribute("aria-pressed",String(shOwn));
-  for(const id of ["#f-set","#f-k","#f-c","#f-v"]) $(id).disabled=!shOwn;
+  for(const id of ["#f-set","#f-c","#f-v"]) $(id).disabled=!shOwn;
+  
   const w=$("#wantb"); w.hidden=shOwn; w.setAttribute("aria-pressed",String(shWant)); w.textContent=shWant?"Ada di daftar buru (ketuk untuk batal)":"Masukkan ke daftar buru";
 }
 function paintThumb(){
@@ -1112,19 +1151,53 @@ function paintThumb(){
   $("#f-thumb").innerHTML=src?'<img src="'+esc(src)+'" alt="Foto kartu">':"Belum ada foto"; $("#f-thumb").classList.toggle("has",!!src);
   $("#f-rm").hidden=!src;
 }
-function updateLinks(){
-  const b=B(), nm=isDex(b)?NAMES[cur-1]+" pokemon":(b.items[cur-1]||""), s=$("#f-set").value.trim();
-  const qs=encodeURIComponent((nm+" "+(s||"art rare")).trim());
-  $("#l-pc").href="https://www.pricecharting.com/search-products?type=prices&q="+qs;
-  $("#l-eb").href="https://www.ebay.com/sch/i.html?_sacat=183454&_nkw="+qs;
+const LANGQ={jp:"jepang",id:"indonesia",en:"inggris",cn:"china"};
+function priceQuery(){
+  const b=B(); if(!b) return "";
+  const nm=(isDex(b)?nameOf(b,cur):$("#f-n").value).trim();
+  const m=($("#f-set").value||"").match(/(\d{1,3})\s*\/\s*(\d{1,3})/);
+  return ["harga kartu",nm,LANGQ[shLang]||"",m?m[1]+"/"+m[2]:""].filter(Boolean).join(" ");
 }
+function updateLinks(){
+  const q=priceQuery(); const t=$("#f-pricetxt"); if(!t) return;
+  t.textContent=q?('Pencarian: "'+q+'"'+($("#f-set").value.match(/\d\s*\/\s*\d/)?"":". Isi set dan nomor kartu supaya hasilnya lebih tepat.")):"";
+}
+function hasPhotoNow(){ const c=B()&&B().cards[cur]; return !!(shPhoto||(c&&c.i&&!shRemove)); }
+function paintLang(){
+  updateLinks(); const show=hasPhotoNow(); $("#f-langrow").hidden=!show;
+  $$("#f-lang button").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.l===shLang)));
+  $("#f-langtxt").textContent=shLang?(LANGN[shLang]+(shLangTouched?" (dikoreksi olehmu)":" (dibaca dari foto)")+". Ketuk bendera lain untuk mengoreksi, ketuk lagi untuk mengosongkan."):"Bahasa belum terbaca. Ketuk bendera untuk mengisi.";
+}
+let autoBusy=false;
+$("#f-auto").addEventListener("click",async()=>{
+  if(autoBusy) return; const b=B(); if(!b) return;
+  const nm=(isDex(b)?nameOf(b,cur):$("#f-n").value).trim(); const t=$("#f-autotxt");
+  if(!nm){ t.textContent="Isi nama kartu dulu."; return; }
+  if(!/\d\s*\/\s*\d/.test($("#f-set").value)){ t.textContent="Isi set dan nomor kartu dulu (contoh 087/078) supaya harganya tepat."; return; }
+  autoBusy=true; $("#f-auto").disabled=true; t.textContent="Mencari harga… bisa sampai 20 detik.";
+  try{
+    const {data,error}=await sb.functions.invoke("harga",{body:{name:nm,number:$("#f-set").value,lang:shLang}});
+    if(error) throw error; if(data&&data.error) throw new Error(data.error);
+    const lines=(data.sources||[]).map(x=>(x.idr?"• "+x.name+": "+rp(Math.round(x.idr))+" ("+x.n+" data)":"• "+x.name+": "+x.note)).join("\n");
+    if(data.estimate_idr){
+      if(shOwn){ $("#f-v").value=String(data.estimate_idr); t.textContent="Perkiraan "+rp(data.estimate_idr)+" sudah diisi ke kolom Nilai. Periksa dulu, ubah kalau perlu.\nKurs 1 USD = Rp"+data.rate_usd_idr+"\n"+lines; }
+      else t.textContent="Perkiraan "+rp(data.estimate_idr)+". Ubah status ke \"Punya\" untuk mengisinya ke kolom Nilai.\nKurs 1 USD = Rp"+data.rate_usd_idr+"\n"+lines;
+    } else t.textContent="Harga tidak ditemukan. Aplikasi tidak mengarang angka.\n"+lines;
+  }catch(e){
+    const m=String((e&&e.message)||e); t.textContent=/not found|404|Failed to send|FunctionsFetch/i.test(m)?"Fungsi harga belum terpasang di Supabase atau tidak terjangkau. ("+m.slice(0,80)+")":"Gagal: "+m.slice(0,120);
+  }
+  autoBusy=false; $("#f-auto").disabled=false;
+});
+$("#f-price").addEventListener("click",()=>{ const q=priceQuery(); if(!q) return; window.open("https://www.google.com/search?q="+encodeURIComponent(q),"_blank","noopener"); });
+$("#f-n").addEventListener("input",()=>updateLinks());
+$("#f-lang").addEventListener("click",e=>{ const x=e.target.closest("button[data-l]"); if(!x) return; shLang=(shLang===x.dataset.l)?"":x.dataset.l; shLangTouched=true; paintLang(); });
 function openSheet(id,fromList){
   if(!canEdit()) return;
   const b=B(); cur=id; const c=b.cards[id]; shOwn=!!c; shWant=!c&&!!(b.want&&b.want[id]);
   dropPreview(); shRemove=false; sheetMsg(""); setTyped=false; ocrTok++;
   $("#sh-mini").innerHTML=thumb(b,id,c,"lg"); $("#sh-no").textContent="#"+pad(b,id)+" · "+(isDex(b)?GENS[genOf(id)].s:b.name);
   $("#sh-title").textContent=nameOf(b,id);
-  $("#f-set").value=c?c.s:""; $("#f-k").value=c?c.k:""; $("#f-c").value=c?c.c:""; $("#f-v").value=c&&c.v?String(c.v):"";
+  $("#f-set").value=c?c.s:""; shLang=c&&c.l?c.l:""; shLangTouched=!!(c&&c.lm); paintLang(); $("#f-c").value=c?c.c:""; $("#f-v").value=c&&c.v?String(c.v):"";
   $("#f-nw").hidden=isDex(b); $("#f-n").value=isDex(b)?"":nameOf(b,id);
   $("#delslot").hidden=isDex(b); $("#delslot").textContent="Hapus slot ini";
   $("#gob").hidden=!fromList;
@@ -1174,7 +1247,8 @@ function commitSheet(){
   const b=B(), id=cur, old=b.cards[id]||null, key=b.id+":"+id, r0=rankOf(totalOwned()).idx;
   if(!isDex(b)){ const nn=$("#f-n").value.trim(); if(nn) b.items[id-1]=nn; }
   if(shOwn){
-    const rec={s:$("#f-set").value.trim(),k:$("#f-k").value,c:$("#f-c").value.trim()};
+    const rec={s:$("#f-set").value.trim(),k:(old&&old.k)||"",c:$("#f-c").value.trim()}; const hasPh=!!((old&&old.i&&!shRemove)||shPhoto);
+    if(hasPh){ if(shLang) rec.l=shLang; if(shLangTouched||(old&&old.lm&&!shPhoto)) rec.lm=1; }
     const v=parseInt($("#f-v").value.replace(/\D/g,""),10)||0; if(v>0) rec.v=v;
     rec.t=(old&&old.t)||(old?0:Date.now()); if(!rec.t) delete rec.t;
     if(old&&old.i&&!shRemove) rec.i=old.i;
@@ -1201,15 +1275,16 @@ $("#f-file").addEventListener("change",async e=>{
   sheetMsg("Memproses foto…");
   try{
     const bl=await resizeImage(f);
-    dropPreview(); shPhoto=bl; shPhotoUrl=URL.createObjectURL(bl); shRemove=false; shOwn=true; syncSheet(); paintThumb(); sheetMsg("");
+    dropPreview(); shPhoto=bl; shPhotoUrl=URL.createObjectURL(bl); shRemove=false; shOwn=true; shLangTouched=false; shLang=""; syncSheet(); paintThumb(); paintLang(); sheetMsg("");
   }catch(err){ sheetMsg("Foto tidak bisa dibaca. Coba foto lain."); return; }
   if(STANDALONE){
-    const tok=++ocrTok; sheetMsg("Membaca set dan nomor dari foto…");
+    const tok=++ocrTok; sheetMsg("Membaca set, nomor, dan bahasa dari foto…");
     try{
       const r=await ocrCard(f); if(tok!==ocrTok) return;
-      if(r){
+      if(!shLangTouched){ shLang=(r&&r.lang)||""; } paintLang();
+      if(r&&r.set){
         const inp=$("#f-set");
-        if(!setTyped||!inp.value.trim()){ inp.value=r.text; updateLinks(); sheetMsg("Terisi otomatis dari foto: "+r.text+". Periksa dulu, ubah kalau keliru."); }
+        if(!setTyped||!inp.value.trim()){ inp.value=r.text; updateLinks(); sheetMsg("Terisi otomatis dari foto: "+r.text+(r.lang?" · bahasa "+LANGN[r.lang]:"")+". Periksa dulu, ubah kalau keliru."); }
         else sheetMsg("Dari foto terbaca: "+r.text+". Isian yang kamu ketik tidak diubah.");
       } else sheetMsg("Set dan nomor tidak terbaca. Pastikan pojok kiri bawah kartu terlihat jelas, atau isi manual.");
     }catch(err){ if(tok===ocrTok) sheetMsg("Pembaca teks belum bisa dipakai. Isi set dan nomor secara manual."); }
@@ -1217,7 +1292,7 @@ $("#f-file").addEventListener("change",async e=>{
 });
 $("#f-thumb").addEventListener("click",()=>{ const im=$("#f-thumb img"); if(!im) return; $("#lbimg").src=im.src; $("#lbt").textContent=nameOf(B(),cur); $("#lbs").textContent="#"+pad(B(),cur); $("#lb").hidden=false; $("#lbx").focus(); });
 $("#sh-mini").addEventListener("click",e=>{ if(e.target.closest(".mini.has")) zoomCard(curId,cur); });
-$("#f-rm").addEventListener("click",()=>{ dropPreview(); shRemove=true; paintThumb(); });
+$("#f-rm").addEventListener("click",()=>{ dropPreview(); shRemove=true; shLang=""; paintLang(); paintThumb(); });
 $("#gob").addEventListener("click",()=>{ const b=B(); closeSheets(); page=pageOfId(b,cur); setView("binder"); });
 $("#sheet").addEventListener("submit",e=>{
   e.preventDefault();
@@ -1299,7 +1374,7 @@ $("#asheet").addEventListener("submit",e=>{
 function zoomCard(bid,id){
   const b=binders[bid]; if(!b) return; const c=b.cards[id], src=imgSrc(bid,id,c); if(!src) return;
   $("#lbimg").src=src; $("#lbt").textContent=nameOf(b,id);
-  $("#lbs").textContent="#"+pad(b,id)+(c&&c.s?" · "+c.s:"")+(c&&c.k?" · "+c.k:"");
+  $("#lbs").textContent="#"+pad(b,id)+(c&&(c.s||flagOf(c))?" · "+[flagOf(c),c.s].filter(Boolean).join(" "):"");
   $("#lb").hidden=false; $("#lbx").focus();
 }
 function closeZoom(){ $("#lb").hidden=true; $("#lbimg").removeAttribute("src"); }
@@ -1405,14 +1480,17 @@ async function rescanAll(){
       const [bid,id]=jobs[n], b=binders[bid], c=b&&b.cards[id]; if(!c) continue;
       let r=null;
       try{ const bl=await (await fetch(blobUrls[c.i])).blob(); r=await ocrCard(bl); }catch(e){ if(n===0){ flash("Pembaca teks belum bisa dipakai. Coba lagi saat terhubung internet."); rescanBusy=false; return; } }
-      if(!r||!r.set){ miss++; continue; }
-      if(c.s===r.text){ same++; continue; }
-      undo.push([bid,id,c.s]); c.s=r.text; touch(bid); filled++;
+      if(!r){ miss++; continue; }
+      let ch=false; const u=[bid,id,c.s,c.l||""];
+      if(r.set&&c.s!==r.text){ c.s=r.text; ch=true; }
+      if(r.lang&&c.l!==r.lang&&!c.lm){ c.l=r.lang; ch=true; }
+      if(!ch){ same++; continue; }
+      undo.push(u); touch(bid); filled++;
     }
   }finally{ rescanBusy=false; }
   renderAll(); paintStatus(base,baseKind);
   const msg=filled+" kartu diperbarui"+(same?", "+same+" sudah sama":"")+(miss?", "+miss+" tidak terbaca":"")+".";
-  if(filled) toast(msg,"Urungkan",()=>{ undo.forEach(([bid,id,old])=>{ const bb=binders[bid]; if(bb&&bb.cards[id]){ bb.cards[id].s=old; touch(bid); } }); renderAll(); });
+  if(filled) toast(msg,"Urungkan",()=>{ undo.forEach(([bid,id,old,ol])=>{ const bb=binders[bid]; if(bb&&bb.cards[id]){ bb.cards[id].s=old; if(ol) bb.cards[id].l=ol; else delete bb.cards[id].l; touch(bid); } }); renderAll(); });
   else toast(msg);
 }
 $("#rescan").addEventListener("click",rescanAll);
