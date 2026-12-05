@@ -500,11 +500,14 @@ h1,h2,h3{font-weight:700;letter-spacing:-.015em}
 .cover.hasm .ctag,.cover.hasm .ctitle,.cover.hasm .cfoot{position:relative;z-index:2}
 .cover.hasm .ctitle{text-shadow:0 1px 8px rgba(0,0,0,.45)}
 .worth{flex-wrap:wrap}
-.pstats{flex-basis:100%;display:grid;gap:11px;margin-top:16px}
-.ps{display:grid;grid-template-columns:1fr auto;gap:5px 10px;align-items:baseline;font-size:13.5px;font-weight:600}
-.ps b{font-weight:700;font-variant-numeric:tabular-nums}
-.ps i{grid-column:1/-1;height:4px;border-radius:99px;background:var(--line);position:relative;overflow:hidden}
-.ps i::before{content:"";position:absolute;inset:0;width:var(--w);background:var(--accent);border-radius:99px}
+.rings{flex-basis:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:20px}
+.rg{display:grid;justify-items:center;gap:8px}
+.rgc{position:relative;display:grid;place-items:center;width:62px;height:62px;border-radius:50%;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--line) 0)}
+.rgc::before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--bg)}
+.rgc b{position:relative;font-size:15px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.rgc small{font-size:10px;font-weight:700;margin-left:1px;color:var(--muted)}
+.rg.full .rgc{background:var(--good)}
+.rgl{font-size:12px;font-weight:600;color:var(--muted);text-align:center;line-height:1.2}
 </style>
 
 </head><body>
@@ -707,7 +710,7 @@ const GENS=[
 const COVERS=[{n:"Navy",h:222,s:55},{n:"Merah",h:4,s:62},{n:"Emas",h:40,s:72},{n:"Zamrud",h:155,s:50},{n:"Laut",h:195,s:62},{n:"Ungu",h:275,s:48},{n:"Mawar",h:335,s:55},{n:"Grafit",h:215,s:10}];
 const RANKS=[[0,"Pemula"],[25,"Kolektor"],[75,"Ahli Binder"],[150,"Master Binder"],[300,"Elite"],[500,"Champion"],[800,"Legenda"],[1025,"Pokédex Lengkap"]];
 const STANDALONE=true;
-const APPV="v20";
+const APPV="v21";
 const LANGN={jp:"Jepang",id:"Indonesia",en:"Inggris",cn:"China"};
 const FLAGS={jp:"🇯🇵",id:"🇮🇩",en:"🇬🇧",cn:"🇨🇳"}, flagOf=c=>(c&&FLAGS[c.l])||"";
 let shLang="", shLangTouched=false;
@@ -1173,12 +1176,12 @@ function cover(b){
 function renderHome(){
   const list=sorted(), n=totalOwned();
   $("#h-cnt").textContent=n;
-  $("#h-lbl").textContent="kartu terkumpul";
+  $("#h-lbl").textContent="";
   const tv=totalValue(); let st={h:0,f:0,s:0,l:0,t:0};
   list.forEach(b=>Object.keys(b.cards).forEach(k=>{ const c=b.cards[k]; if(!c) return; st.t++; if(c.v>0) st.h++; if(c.i||localImg[b.id+":"+k]) st.f++; if(c.s) st.s++; if(c.l) st.l++; }));
   const pct=x=>st.t?Math.round(x/st.t*100):0;
-  const rows=[["Sudah memiliki harga",st.h],["Punya foto",st.f],["Set dan nomor terisi",st.s],["Bahasa terisi",st.l]].map(([l,x])=>'<div class="ps"><span>'+l+'</span><b>'+pct(x)+'%</b><i style="--w:'+pct(x)+'%"></i></div>').join("");
-  $("#worth").innerHTML='<div class="wl"><span class="eyebrow">Nilai koleksi</span><b class="wv">'+rp(tv)+'</b></div><button type="button" class="btn" id="bulkb">Perbarui harga</button>'+(st.t?'<div class="pstats">'+rows+'</div>':"");
+  const rows=[["Harga",st.h,"memiliki harga"],["Foto",st.f,"punya foto"],["Set & nomor",st.s,"set dan nomor terisi"],["Bahasa",st.l,"bahasa terisi"]].map(([l,x,a])=>{ const v=pct(x); return '<div class="rg'+(v===100?" full":"")+'" role="img" aria-label="'+v+' persen kartu '+a+'"><span class="rgc" style="--p:'+v+'"><b>'+v+'<small>%</small></b></span><span class="rgl">'+l+'</span></div>'; }).join("");
+  $("#worth").innerHTML='<div class="wl"><span class="eyebrow">Nilai koleksi</span><b class="wv">'+rp(tv)+'</b></div><button type="button" class="btn" id="bulkb">Perbarui harga</button>'+(st.t?'<div class="rings">'+rows+'</div>':"");
   renderToday(list);
   $("#bcount").textContent=list.length?list.length+" binder":"";
   $("#shelf").innerHTML=list.map(cover).join("")+'<button class="cover new" id="newb"><span><b>+ Binder baru</b><br><small>Tema koleksi lain</small></span></button>';
