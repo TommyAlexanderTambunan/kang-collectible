@@ -699,7 +699,6 @@ h1,h2,h3{font-weight:700;letter-spacing:-.015em}
     <div class="two lay-custom" id="s-cust" hidden><div><label for="s-cols">Kolom</label><input class="field" id="s-cols" type="number" inputmode="numeric" min="1" max="8" value="3"></div><div><label for="s-rows">Baris</label><input class="field" id="s-rows" type="number" inputmode="numeric" min="1" max="8" value="3"></div></div>
     <p class="hint">Ditulis kolom × baris. Maksimal 8 × 8.</p></div>
   <div><span class="lbl">Warna sampul</span><div class="swatches" id="s-colors"></div></div>
-  <div id="s-sortbox"><span class="lbl">Urutan kartu</span><button type="button" class="btn" id="s-sortdex" style="width:100%">Urutkan menurut nomor Pokédex</button><p class="hint">Nama Pokémon dikenali otomatis dari nama kartu. Contoh: Eevee, Vaporeon, Jolteon, Flareon, Espeon, Umbreon, Leafeon, Glaceon, Sylveon. Kartu yang bukan Pokémon dipindah ke akhir. Kepemilikan dan foto ikut berpindah.</p></div>
   <button type="button" class="btn danger" id="delb">Hapus binder ini</button>
   <div class="acts"><button type="button" class="btn" data-close>Batal</button><button type="submit" class="btn primary">Simpan</button></div>
 </form>
@@ -746,7 +745,7 @@ const GENS=[
 const COVERS=[{n:"Navy",h:222,s:55},{n:"Merah",h:4,s:62},{n:"Emas",h:40,s:72},{n:"Zamrud",h:155,s:50},{n:"Laut",h:195,s:62},{n:"Ungu",h:275,s:48},{n:"Mawar",h:335,s:55},{n:"Grafit",h:215,s:10}];
 const RANKS=[[0,"Pemula"],[25,"Kolektor"],[75,"Ahli Binder"],[150,"Master Binder"],[300,"Elite"],[500,"Champion"],[800,"Legenda"],[1025,"Pokédex Lengkap"]];
 const STANDALONE=true;
-const APPV="v24";
+const APPV="v25";
 const LANGN={jp:"Jepang",id:"Indonesia",en:"Inggris",cn:"China"};
 const FLAGS={jp:"🇯🇵",id:"🇮🇩",en:"🇬🇧",cn:"🇨🇳"}, flagOf=c=>(c&&FLAGS[c.l])||"";
 let shLang="", shLangTouched=false;
@@ -894,9 +893,9 @@ function normB(id,d){
     perPage:(Number.isInteger(d.perPage)&&d.perPage>=1&&d.perPage<=64)?d.perPage:9, cols:colsFor(d), color:c,
     items:Array.isArray(d.items)?d.items.map(String):[],
     cards:(d.cards&&typeof d.cards==="object")?d.cards:{}, want:(d.want&&typeof d.want==="object")?d.want:{},
-    created:Number(d.created)||0, tag:String(d.tag||"").slice(0,20)};
+    created:Number(d.created)||0, tag:String(d.tag||"").slice(0,20), ord:d.ord==="dex"?"dex":""};
 }
-const ser=b=>({seed:b.seed||"",name:b.name,type:b.type,perPage:b.perPage,cols:b.cols,color:b.color,items:b.type==="custom"?b.items:[],cards:b.cards,want:b.want,created:b.created,tag:b.tag||""});
+const ser=b=>({seed:b.seed||"",name:b.name,type:b.type,perPage:b.perPage,cols:b.cols,color:b.color,items:b.type==="custom"?b.items:[],cards:b.cards,want:b.want,created:b.created,tag:b.tag||"",ord:b.ord||""});
 const sig=o=>JSON.stringify(Object.keys(o).sort().map(k=>[k,ser(o[k])]));
 const B=()=>binders[curId];
 const isDex=b=>b.type==="dex";
@@ -1230,6 +1229,7 @@ function cover(b){
     +'<span class="cfoot"><span class="cpct">'+p+'<small>%</small></span><span class="cnum">'+n+' / '+t+'</span><span class="cval">'+rpShort(valOf(b))+'</span><span class="cbar"><i style="width:'+(t?n/t*100:0)+'%"></i></span></span></button>';
 }
 function renderHome(){
+  autoOrderEevee();
   const list=sorted(), n=totalOwned();
   $("#h-cnt").textContent=n;
   $("#h-lbl").textContent="";
@@ -1679,7 +1679,7 @@ $("#nsheet").addEventListener("submit",e=>{
   closeSheets(); createBinder(name,"custom",per,items,newColor,lay.cols);
 });
 $("#gear").addEventListener("click",()=>{
-  const b=B(); $("#s-name").value=b.name; $("#s-tag").value=b.tag||""; $("#s-sortbox").hidden=isDex(b); setLay("s",b); $("#delb").textContent="Hapus binder ini";
+  const b=B(); $("#s-name").value=b.name; $("#s-tag").value=b.tag||""; setLay("s",b); $("#delb").textContent="Hapus binder ini";
   setColor=b.color; swatches($("#s-colors"),setColor);
   showSheet("#ssheet"); $("#s-name").focus();
 });
@@ -1690,19 +1690,23 @@ $("#ssheet").addEventListener("submit",e=>{
   page=Math.ceil(oldStart/b.perPage);
   touch(b.id); closeSheets(); renderAll();
 });
-function sortByDex(){
-  const b=B(); if(!b||isDex(b)||!canEdit()) return;
-  if(Object.keys(localImg).some(k=>k.startsWith(b.id+":"))){ flash("Tunggu sampai foto selesai diunggah, lalu coba lagi."); return; }
+function sortByDex(b){
+  if(!b||isDex(b)) return false;
+  if(Object.keys(localImg).some(k=>k.startsWith(b.id+":"))) return false;
   const esc2=x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
   const res=NAMES.map((n,i)=>[new RegExp("(^|[^\\p{L}])"+esc2(n)+"($|[^\\p{L}])","iu"),i,n.length]);
   const rank=name=>{ let best=null; for(const [re,i,len] of res){ if(re.test(name)&&(!best||len>best[1])) best=[i,len]; } return best?best[0]:Infinity; };
   const old=b.items.map((name,i)=>({name,id:i+1,r:rank(name),o:i}));
   const nw=old.slice().sort((x,y)=>(x.r===y.r?x.o-y.o:x.r-y.r));
-  if(nw.every((x,i)=>x.id===i+1)){ flash("Kartu sudah berurutan."); return; }
+  if(nw.every((x,i)=>x.id===i+1)) return true;
   const cards={}, want={}; nw.forEach((x,i)=>{ const id=i+1; if(b.cards[x.id]) cards[id]=b.cards[x.id]; if(b.want&&b.want[x.id]) want[id]=b.want[x.id]; });
-  b.items=nw.map(x=>x.name); b.cards=cards; b.want=want; touch(b.id); page=1; renderAll(); flash("Kartu diurutkan menurut nomor Pokédex.");
+  b.items=nw.map(x=>x.name); b.cards=cards; b.want=want; touch(b.id);
+  return true;
 }
-$("#s-sortdex").addEventListener("click",sortByDex);
+/* Binder Eevelution: diurutkan otomatis sekali menurut urutan evolusi Eevee (nomor Pokédex) */
+function autoOrderEevee(){
+  Object.values(binders).forEach(b=>{ if(b.type==="custom"&&b.ord!=="dex"&&/eev[eo]lution/i.test(b.name)&&canEdit()){ if(sortByDex(b)){ b.ord="dex"; touch(b.id); } } });
+}
 $("#delb").addEventListener("click",()=>{
   if(armed!=="binder"){ armed="binder"; $("#delb").textContent="Ketuk lagi: hapus binder dan isinya"; setTimeout(()=>{ if(armed==="binder"){ armed=""; $("#delb").textContent="Hapus binder ini"; } },4000); return; }
   const id=curId;
