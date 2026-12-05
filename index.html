@@ -657,7 +657,9 @@ h1,h2,h3{font-weight:700;letter-spacing:-.015em}
   <h2 id="as-t">Tambah kartu</h2>
   <div><label for="a-list">Satu kartu per baris</label>
     <textarea class="field" id="a-list" rows="6" placeholder="Pikachu V&#10;Charizard ex"></textarea>
-    <p class="hint">Kartu baru masuk di slot paling akhir.</p></div>
+    <label for="a-count" style="margin-top:8px">Atau tambah slot kosong sebanyak</label>
+    <div style="display:flex;gap:8px"><input class="field" id="a-count" type="number" inputmode="numeric" min="0" max="1500" placeholder="contoh: 20" style="flex:1"><button type="button" class="btn" id="a-page">+1 halaman</button></div>
+    <p class="hint" id="a-hint">Kartu dan slot baru masuk di bagian paling akhir. Slot kosong diberi nama "Kartu 10, Kartu 11, ..." yang bisa kamu ganti nanti.</p></div>
   <div class="acts"><button type="button" class="btn" data-close>Batal</button><button type="submit" class="btn primary">Tambahkan</button></div>
 </form>
 
@@ -693,7 +695,7 @@ const GENS=[
 const COVERS=[{n:"Navy",h:222,s:55},{n:"Merah",h:4,s:62},{n:"Emas",h:40,s:72},{n:"Zamrud",h:155,s:50},{n:"Laut",h:195,s:62},{n:"Ungu",h:275,s:48},{n:"Mawar",h:335,s:55},{n:"Grafit",h:215,s:10}];
 const RANKS=[[0,"Pemula"],[25,"Kolektor"],[75,"Ahli Binder"],[150,"Master Binder"],[300,"Elite"],[500,"Champion"],[800,"Legenda"],[1025,"Pokédex Lengkap"]];
 const STANDALONE=true;
-const APPV="v15";
+const APPV="v16";
 const LANGN={jp:"Jepang",id:"Indonesia",en:"Inggris",cn:"China"};
 const FLAGS={jp:"🇯🇵",id:"🇮🇩",en:"🇬🇧",cn:"🇨🇳"}, flagOf=c=>(c&&FLAGS[c.l])||"";
 let shLang="", shLangTouched=false;
@@ -1591,11 +1593,14 @@ $("#delb").addEventListener("click",()=>{
   delete binders[id]; deletedIds.add(id); dirtyIds.add(id); curId=null;
   closeSheets(); markDirty(); setView("home");
 });
-function openAdd(){ if(!canEdit()) return; $("#a-list").value=""; showSheet("#asheet"); $("#a-list").focus(); }
+function openAdd(){ if(!canEdit()) return; $("#a-list").value=""; $("#a-count").value=""; $("#a-page").textContent="+1 halaman ("+perOf(B())+")"; showSheet("#asheet"); $("#a-list").focus(); }
 document.addEventListener("click",e=>{ if(e.target.closest(".addc")) openAdd(); });
+$("#a-page").addEventListener("click",()=>{ $("#a-count").value=String(perOf(B())); });
 $("#asheet").addEventListener("submit",e=>{
   e.preventDefault();
   const b=B(), add=lines($("#a-list").value), room=MAXITEMS-b.items.length;
+  const extra=clamp(parseInt($("#a-count").value,10)||0,0,MAXITEMS);
+  for(let i=0;i<extra;i++) add.push("Kartu "+(b.items.length+add.length+1));
   if(add.length>room) flash("Dibatasi "+MAXITEMS+" kartu per binder.");
   b.items.push(...add.slice(0,Math.max(room,0)));
   touch(b.id); closeSheets(); renderAll();
