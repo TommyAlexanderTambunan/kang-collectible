@@ -493,6 +493,12 @@ h1,h2,h3{font-weight:700;letter-spacing:-.015em}
 #wantb[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .toast{border-radius:14px;font-weight:600}
 #auth h1{font-size:30px;font-weight:700;letter-spacing:-.03em}
+.cmos{position:absolute;left:20px;right:-30px;top:-34px;bottom:-30px;display:grid;grid-template-columns:repeat(4,1fr);gap:5px;align-content:start;opacity:.34;transform:rotate(-7deg);pointer-events:none}
+.cmos img{width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:3px;display:block}
+.cover.hasm::after{display:block;content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,hsl(var(--ch) 60% 16%/.25) 0%,hsl(var(--ch) 60% 14%/.55) 55%,hsl(var(--ch) 60% 12%/.82) 100%)}
+.cover .spine{z-index:3}
+.cover.hasm .ctag,.cover.hasm .ctitle,.cover.hasm .cfoot{position:relative;z-index:2}
+.cover.hasm .ctitle{text-shadow:0 1px 8px rgba(0,0,0,.45)}
 </style>
 
 </head><body>
@@ -695,7 +701,7 @@ const GENS=[
 const COVERS=[{n:"Navy",h:222,s:55},{n:"Merah",h:4,s:62},{n:"Emas",h:40,s:72},{n:"Zamrud",h:155,s:50},{n:"Laut",h:195,s:62},{n:"Ungu",h:275,s:48},{n:"Mawar",h:335,s:55},{n:"Grafit",h:215,s:10}];
 const RANKS=[[0,"Pemula"],[25,"Kolektor"],[75,"Ahli Binder"],[150,"Master Binder"],[300,"Elite"],[500,"Champion"],[800,"Legenda"],[1025,"Pokédex Lengkap"]];
 const STANDALONE=true;
-const APPV="v16";
+const APPV="v17";
 const LANGN={jp:"Jepang",id:"Indonesia",en:"Inggris",cn:"China"};
 const FLAGS={jp:"🇯🇵",id:"🇮🇩",en:"🇬🇧",cn:"🇨🇳"}, flagOf=c=>(c&&FLAGS[c.l])||"";
 let shLang="", shLangTouched=false;
@@ -1145,10 +1151,16 @@ function renderToday(list){
   const empty=stripMode==="new"?"Kartu yang kamu tambahkan akan muncul di sini.":"Belum ada kartu berharga. Gunakan Cari harga semua kartu di bagian bawah.";
   $("#today").innerHTML=list.length?'<div class="stabs" role="group" aria-label="Urutan kartu"><button data-sm="new" aria-pressed="'+(stripMode==="new")+'">Terbaru</button><button data-sm="top" aria-pressed="'+(stripMode==="top")+'">Termahal</button></div>'+(cards?'<div class="srow">'+cards+'</div>':'<p class="sempty">'+empty+'</p>'):"";
 }
+function coverMosaic(b){
+  const ids=Object.keys(b.cards).map(Number).filter(id=>b.cards[id]&&imgSrc(b.id,id,b.cards[id])).sort((x,y)=>x-y);
+  if(!ids.length) return "";
+  const N=Math.min(12,ids.length), pick=[]; for(let i=0;i<N;i++) pick.push(ids[Math.floor(i*ids.length/N)]);
+  return '<span class="cmos" aria-hidden="true">'+pick.map(id=>'<img src="'+esc(imgSrc(b.id,id,b.cards[id]))+'" alt="" decoding="async">').join("")+'</span>';
+}
 function cover(b){
-  const c=colorOf(b), n=countOf(b), t=totalOf(b), p=t?Math.round(n/t*100):0;
-  return '<button class="cover" data-b="'+esc(b.id)+'" style="--ch:'+c.h+';--cs:'+c.s+'%" aria-label="Buka binder '+esc(b.name)+', '+n+' dari '+t+' kartu">'
-    +'<span class="spine" aria-hidden="true"></span><span class="ctag">'+esc(b.tag||(isDex(b)?"Pokédex":"Kustom"))+'</span>'
+  const c=colorOf(b), n=countOf(b), t=totalOf(b), p=t?Math.round(n/t*100):0, mos=coverMosaic(b);
+  return '<button class="cover'+(mos?" hasm":"")+'" data-b="'+esc(b.id)+'" style="--ch:'+c.h+';--cs:'+c.s+'%" aria-label="Buka binder '+esc(b.name)+', '+n+' dari '+t+' kartu">'
+    +mos+'<span class="spine" aria-hidden="true"></span><span class="ctag">'+esc(b.tag||(isDex(b)?"Pokédex":"Kustom"))+'</span>'
     +'<b class="ctitle">'+esc(b.name)+'</b>'
     +'<span class="cfoot"><span class="cpct">'+p+'<small>%</small></span><span class="cnum">'+n+' / '+t+'</span><span class="cval">'+rpShort(valOf(b))+'</span><span class="cbar"><i style="width:'+(t?n/t*100:0)+'%"></i></span></span></button>';
 }
