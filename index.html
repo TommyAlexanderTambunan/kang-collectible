@@ -786,7 +786,7 @@ const GENS=[
 const COVERS=[{n:"Navy",h:222,s:55},{n:"Merah",h:4,s:62},{n:"Emas",h:40,s:72},{n:"Zamrud",h:155,s:50},{n:"Laut",h:195,s:62},{n:"Ungu",h:275,s:48},{n:"Mawar",h:335,s:55},{n:"Grafit",h:215,s:10}];
 const RANKS=[[0,"Pemula"],[25,"Kolektor"],[75,"Ahli Binder"],[150,"Master Binder"],[300,"Elite"],[500,"Champion"],[800,"Legenda"],[1025,"Pokédex Lengkap"]];
 const STANDALONE=true;
-const APPV="v28";
+const APPV="v29";
 const LANGN={jp:"Jepang",id:"Indonesia",en:"Inggris",cn:"China"};
 const FLAGS={jp:"🇯🇵",id:"🇮🇩",en:"🇬🇧",cn:"🇨🇳"}, flagOf=c=>(c&&FLAGS[c.l])||"";
 let shLang="", shLangTouched=false;
@@ -1437,7 +1437,7 @@ const BRAND_LOGOS={"goodday": "data:image/webp;base64,UklGRjoNAABXRUJQVlA4IC4NAA
 const brandKey=c=>String((c&&c.c)||"").split("\n")[0].toLowerCase().replace(/[^\p{L}\p{N}]+/gu,"");
 function brandsOf(b){
   const m=new Map();
-  Object.keys(b.cards).forEach(id=>{ const c=b.cards[id]; if(!c||Number(id)>totalOf(b)) return; const k=brandKey(c); const e=m.get(k)||{key:k,label:k?({goodday:"Good Day",gyukaku:"Gyukaku",taro:"Taro",indomaret:"Indomaret"}[k]||String(c.c).split("\n")[0].trim().replace(/\s+/g," ")):"Tanpa merek",n:0}; e.n++; m.set(k,e); });
+  Object.keys(b.cards).forEach(id=>{ const c=b.cards[id]; if(!c||Number(id)>totalOf(b)) return; const k=brandKey(c); const e=m.get(k)||{key:k,label:k?({goodday:"Good Day",gyukaku:"Gyukaku",taro:"Taro",indomaret:"Indomaret"}[k]||String(c.c).split("\n")[0].trim().replace(/\s+/g," ")):"Uncategorized",n:0}; e.n++; m.set(k,e); });
   return [...m.values()].sort((x,y)=>(x.key===""?1:0)-(y.key===""?1:0)||y.n-x.n||x.label.localeCompare(y.label,"id"));
 }
 function viewIds(b){
