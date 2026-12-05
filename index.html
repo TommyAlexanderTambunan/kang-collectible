@@ -626,11 +626,12 @@ h1,h2,h3{font-weight:700;letter-spacing:-.015em}
 <form id="nsheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="ns-t" hidden>
   <h2 id="ns-t">Binder baru</h2>
   <div><label for="n-name">Nama binder</label><input class="field" id="n-name" type="text" placeholder="contoh: Charizard semua versi" autocomplete="off"></div>
-  <div><label for="n-list">Daftar kartu, satu per baris</label>
+  <p class="hint" style="margin:-4px 0 2px">Belum tahu jumlah kartunya? Tidak apa-apa. Kosongkan dua kolom di bawah dan tekan Buat binder. Kartu bisa ditambah nanti lewat tombol + Tambah kartu.</p>
+  <div><label for="n-list">Isi awal (opsional): satu nama kartu per baris</label>
     <textarea class="field" id="n-list" rows="5" placeholder="Pikachu V&#10;Charizard ex&#10;Mew VMAX"></textarea>
-    <label for="n-count" style="margin-top:8px">Atau jumlah slot kosong</label>
+    <label for="n-count" style="margin-top:8px">Atau buat slot kosong sebanyak (opsional)</label>
     <input class="field" id="n-count" type="number" inputmode="numeric" min="0" max="1500" placeholder="contoh: 100">
-    <p class="hint">Boleh dikosongkan. Kartu bisa ditambah kapan saja.</p></div>
+    <p class="hint">Setiap baris menjadi satu slot. Slot kosong diberi nama "Kartu 1, Kartu 2, ..." yang bisa kamu ganti nanti.</p></div>
   <div><label for="n-lay">Tata letak halaman binder</label>
     <select id="n-lay"><option value="2x2">2 × 2 (4 slot)</option><option value="3x3">3 × 3 (9 slot)</option><option value="4x3">4 × 3 (12 slot)</option><option value="5x4">5 × 4 (20 slot)</option><option value="6x5">6 × 5 (30 slot)</option><option value="custom">Custom…</option></select>
     <div class="two lay-custom" id="n-cust" hidden><div><label for="n-cols">Kolom</label><input class="field" id="n-cols" type="number" inputmode="numeric" min="1" max="8" value="3"></div><div><label for="n-rows">Baris</label><input class="field" id="n-rows" type="number" inputmode="numeric" min="1" max="8" value="3"></div></div>
@@ -691,7 +692,7 @@ const GENS=[
 const COVERS=[{n:"Navy",h:222,s:55},{n:"Merah",h:4,s:62},{n:"Emas",h:40,s:72},{n:"Zamrud",h:155,s:50},{n:"Laut",h:195,s:62},{n:"Ungu",h:275,s:48},{n:"Mawar",h:335,s:55},{n:"Grafit",h:215,s:10}];
 const RANKS=[[0,"Pemula"],[25,"Kolektor"],[75,"Ahli Binder"],[150,"Master Binder"],[300,"Elite"],[500,"Champion"],[800,"Legenda"],[1025,"Pokédex Lengkap"]];
 const STANDALONE=true;
-const APPV="v13";
+const APPV="v14";
 const LANGN={jp:"Jepang",id:"Indonesia",en:"Inggris",cn:"China"};
 const FLAGS={jp:"🇯🇵",id:"🇮🇩",en:"🇬🇧",cn:"🇨🇳"}, flagOf=c=>(c&&FLAGS[c.l])||"";
 let shLang="", shLangTouched=false;
@@ -1175,7 +1176,7 @@ function renderBinder(){
   const grid=$("#grid"); grid.className="grid c"+Math.min(colsOf(b),6); grid.style.gridTemplateColumns="repeat("+colsOf(b)+",minmax(0,1fr))";
   let h="", own=0;
   if(total===0){
-    h='<div class="empty wide"><p>Binder ini masih kosong.</p><button type="button" class="btn addc">+ Tambah kartu</button></div>';
+    h='<div class="empty wide"><p>Binder ini masih kosong. Tambahkan kartu kapan saja, satu per baris, tanpa perlu tahu totalnya.</p><button type="button" class="btn addc">+ Tambah kartu</button></div>';
   } else {
     for(let id=start;id<start+per;id++){
       if(id>total){ h+='<div class="slot void" aria-hidden="true"></div>'; continue; }
