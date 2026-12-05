@@ -701,7 +701,7 @@ const GENS=[
 const COVERS=[{n:"Navy",h:222,s:55},{n:"Merah",h:4,s:62},{n:"Emas",h:40,s:72},{n:"Zamrud",h:155,s:50},{n:"Laut",h:195,s:62},{n:"Ungu",h:275,s:48},{n:"Mawar",h:335,s:55},{n:"Grafit",h:215,s:10}];
 const RANKS=[[0,"Pemula"],[25,"Kolektor"],[75,"Ahli Binder"],[150,"Master Binder"],[300,"Elite"],[500,"Champion"],[800,"Legenda"],[1025,"Pokédex Lengkap"]];
 const STANDALONE=true;
-const APPV="v18";
+const APPV="v19";
 const LANGN={jp:"Jepang",id:"Indonesia",en:"Inggris",cn:"China"};
 const FLAGS={jp:"🇯🇵",id:"🇮🇩",en:"🇬🇧",cn:"🇨🇳"}, flagOf=c=>(c&&FLAGS[c.l])||"";
 let shLang="", shLangTouched=false;
@@ -1300,8 +1300,26 @@ function renderAll(){
   renderHead();
   if(view==="binder") renderBinder(); else if(view==="list") renderList(); else renderProg();
 }
+/* ---------- tombol kembali HP: mundur satu layar, bukan keluar aplikasi ---------- */
+let histSheet=false, histZoom=false, histPend=0, histQ=[];
+function hpush(st){ const f=()=>{ try{ history.pushState(st,""); }catch(e){} }; histPend?histQ.push(f):f(); }
+function hrepl(st){ const f=()=>{ try{ history.replaceState(st,""); }catch(e){} }; histPend?histQ.push(f):f(); }
+function hback(){ histPend++; try{ history.back(); }catch(e){ histPend--; } }
+window.addEventListener("popstate",e=>{
+  if(histPend){ histPend--; if(!histPend){ histQ.splice(0).forEach(f=>f()); } return; }
+  if(!$("#lb").hidden){ histZoom=false; hideZoom(); return; }
+  if(!$("#scrim").hidden){ histSheet=false; hideSheets(); return; }
+  const st=e.state||{v:"home"};
+  if(st.v&&st.v!=="home"&&st.id&&binders[st.id]){ curId=st.id; view=st.v; }
+  else { curId=null; view="home"; }
+  applyView(); renderAll(); try{ window.scrollTo(0,0); }catch(x){}
+});
 function setView(v){
+  const prev=view, hs=history.state||{};
   view=v; applyView(); renderAll();
+  if(v==="home"){ if(hs.v&&hs.v!=="home") hback(); }
+  else if(prev==="home") hpush({v,id:curId});
+  else hrepl({v,id:curId});
   try{ window.scrollTo(0,0); }catch(e){}
 }
 function resetFilters(){
@@ -1330,8 +1348,9 @@ let cur=0, shOwn=false, shWant=false, armed="", shPhoto=null, shPhotoUrl="", shR
 let upChain=Promise.resolve(), ocrTok=0, setTyped=false;
 const sheetMsg=t=>{ $("#f-msg").textContent=t||""; };
 function dropPreview(){ if(shPhotoUrl){ URL.revokeObjectURL(shPhotoUrl); shPhotoUrl=""; } shPhoto=null; }
-function closeSheets(){ $("#scrim").hidden=true; $$(".sheet").forEach(s=>s.hidden=true); armed=""; dropPreview(); shRemove=false; }
-function showSheet(id){ $("#scrim").hidden=false; $(id).hidden=false; }
+function hideSheets(){ $("#scrim").hidden=true; $$(".sheet").forEach(s=>s.hidden=true); armed=""; dropPreview(); shRemove=false; }
+function closeSheets(){ hideSheets(); if(histSheet){ histSheet=false; hback(); } }
+function showSheet(id){ $("#scrim").hidden=false; $(id).hidden=false; if(!histSheet){ histSheet=true; hpush({sheet:1}); } }
 function syncSheet(){
   $("#o0").setAttribute("aria-pressed",String(!shOwn)); $("#o1").setAttribute("aria-pressed",String(shOwn));
   for(const id of ["#f-set","#f-c","#f-v"]) $(id).disabled=!shOwn;
@@ -1521,7 +1540,7 @@ $("#f-file").addEventListener("change",async e=>{
     }catch(err){ if(tok===ocrTok) sheetMsg("Pembaca teks belum bisa dipakai. Isi set dan nomor secara manual."); }
   }
 });
-$("#f-thumb").addEventListener("click",()=>{ const im=$("#f-thumb img"); if(!im) return; $("#lbimg").src=im.src; $("#lbt").textContent=nameOf(B(),cur); $("#lbs").textContent="#"+pad(B(),cur); $("#lb").hidden=false; $("#lbx").focus(); });
+$("#f-thumb").addEventListener("click",()=>{ const im=$("#f-thumb img"); if(!im) return; $("#lbimg").src=im.src; $("#lbt").textContent=nameOf(B(),cur); $("#lbs").textContent="#"+pad(B(),cur); openZoomUI(); });
 $("#sh-mini").addEventListener("click",e=>{ if(e.target.closest(".mini.has")) zoomCard(curId,cur); });
 $("#f-rm").addEventListener("click",()=>{ dropPreview(); shRemove=true; shLang=""; paintLang(); paintThumb(); });
 $("#gob").addEventListener("click",()=>{ const b=B(); closeSheets(); page=pageOfId(b,cur); setView("binder"); });
@@ -1623,9 +1642,11 @@ function zoomCard(bid,id){
   const b=binders[bid]; if(!b) return; const c=b.cards[id], src=imgSrc(bid,id,c); if(!src) return;
   $("#lbimg").src=src; $("#lbt").textContent=nameOf(b,id);
   $("#lbs").textContent="#"+pad(b,id)+(c&&(c.s||flagOf(c))?" · "+[flagOf(c),c.s].filter(Boolean).join(" "):"");
-  $("#lb").hidden=false; $("#lbx").focus();
+  openZoomUI();
 }
-function closeZoom(){ $("#lb").hidden=true; $("#lbimg").removeAttribute("src"); }
+function hideZoom(){ $("#lb").hidden=true; $("#lbimg").removeAttribute("src"); }
+function openZoomUI(){ $("#lb").hidden=false; $("#lbx").focus(); if(!histZoom){ histZoom=true; hpush({zoom:1}); } }
+function closeZoom(){ hideZoom(); if(histZoom){ histZoom=false; hback(); } }
 $("#lb").addEventListener("click",closeZoom);
 
 /* ---------- bagikan & cadangan ---------- */
@@ -1871,6 +1892,7 @@ bw.addEventListener("touchend",e=>{
 
 if(STANDALONE&&"serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 applyView();
+try{ history.replaceState({v:"home"},""); }catch(e){}
 renderAll();
 initStore();
 })();
