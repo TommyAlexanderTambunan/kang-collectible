@@ -701,7 +701,7 @@ const GENS=[
 const COVERS=[{n:"Navy",h:222,s:55},{n:"Merah",h:4,s:62},{n:"Emas",h:40,s:72},{n:"Zamrud",h:155,s:50},{n:"Laut",h:195,s:62},{n:"Ungu",h:275,s:48},{n:"Mawar",h:335,s:55},{n:"Grafit",h:215,s:10}];
 const RANKS=[[0,"Pemula"],[25,"Kolektor"],[75,"Ahli Binder"],[150,"Master Binder"],[300,"Elite"],[500,"Champion"],[800,"Legenda"],[1025,"Pokédex Lengkap"]];
 const STANDALONE=true;
-const APPV="v17";
+const APPV="v18";
 const LANGN={jp:"Jepang",id:"Indonesia",en:"Inggris",cn:"China"};
 const FLAGS={jp:"🇯🇵",id:"🇮🇩",en:"🇬🇧",cn:"🇨🇳"}, flagOf=c=>(c&&FLAGS[c.l])||"";
 let shLang="", shLangTouched=false;
@@ -851,7 +851,7 @@ function normB(id,d){
     cards:(d.cards&&typeof d.cards==="object")?d.cards:{}, want:(d.want&&typeof d.want==="object")?d.want:{},
     created:Number(d.created)||0, tag:String(d.tag||"").slice(0,20)};
 }
-const ser=b=>({seed:b.seed||"",name:b.name,type:b.type,perPage:b.perPage,cols:b.cols,color:b.color,items:b.type==="custom"?b.items:[],cards:b.cards,want:b.want,created:b.created});
+const ser=b=>({seed:b.seed||"",name:b.name,type:b.type,perPage:b.perPage,cols:b.cols,color:b.color,items:b.type==="custom"?b.items:[],cards:b.cards,want:b.want,created:b.created,tag:b.tag||""});
 const sig=o=>JSON.stringify(Object.keys(o).sort().map(k=>[k,ser(o[k])]));
 const B=()=>binders[curId];
 const isDex=b=>b.type==="dex";
