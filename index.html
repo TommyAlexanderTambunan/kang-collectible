@@ -511,6 +511,37 @@ h1,h2,h3{font-weight:700;letter-spacing:-.015em}
 .lgi b{grid-column:2;font-size:26px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.1}
 .lgi small{font-size:13px;margin-left:1px;color:var(--muted);font-weight:700}
 .lgnone{margin:14px 0 0;font-size:12.5px;color:var(--muted);font-weight:500}
+.shctl{display:grid;gap:10px;margin:0 0 14px}
+.shctl .chips{margin:0 -16px;padding:2px 16px}
+.shctl .chip small{color:var(--muted);font-weight:600;font-size:12px}
+.shctl .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.shctl .chip[aria-pressed=true] small{color:inherit;opacity:.7}
+.shrow{display:flex;gap:8px;align-items:center}
+.shrow select{flex:1;min-width:0;height:40px;padding:0 12px;font-size:14px;font-weight:600;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.dens{display:flex;flex:none;height:40px;overflow:hidden}
+.dens button{width:42px;font-size:14px}
+.cover.hasm::after{border:0;border-radius:inherit}
+.shelf.c3{gap:10px}.shelf.c4{gap:8px}
+.shelf.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.shelf.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.shelf.c3 .cover,.shelf.c4 .cover{aspect-ratio:3/4.1}
+.shelf.c3 .cover{padding:9px 7px 9px 22px;border-radius:3px 9px 9px 3px}
+.shelf.c3 .spine{width:14px;background-size:100% 100%}
+.shelf.c3 .ctag{font-size:9.5px}
+.shelf.c3 .ctitle{font-size:12.5px;line-height:1.12;margin-top:5px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.shelf.c3 .cpct{font-size:21px}.shelf.c3 .cpct small{font-size:10px}
+.shelf.c3 .cnum{font-size:10px}.shelf.c3 .cval{font-size:10px}
+.shelf.c3 .cfoot{gap:3px}.shelf.c3 .cbar{height:3px}
+.shelf.c4 .cover{padding:7px 5px 7px 16px;border-radius:3px 7px 7px 3px}
+.shelf.c4 .spine{width:10px}
+.shelf.c4 .ctag{font-size:8.5px}
+.shelf.c4 .ctitle{font-size:10.5px;line-height:1.12;margin-top:4px;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.shelf.c4 .cpct{font-size:16px}.shelf.c4 .cpct small{font-size:8px}
+.shelf.c4 .cnum,.shelf.c4 .cval{display:none}
+.shelf.c4 .cfoot{gap:3px}.shelf.c4 .cbar{height:3px}
+.shelf.c3 .cmos,.shelf.c4 .cmos{left:10px;right:-20px;top:-20px;grid-template-columns:repeat(3,1fr);gap:3px}
+.shelf.c3 .cover.new,.shelf.c4 .cover.new{padding:6px}
+.shelf.c3 .cover.new b{font-size:12px}.shelf.c4 .cover.new b{font-size:10.5px}
+.shelf.c3 .cover.new small,.shelf.c4 .cover.new small{display:none}
 </style>
 
 </head><body>
@@ -545,7 +576,8 @@ h1,h2,h3{font-weight:700;letter-spacing:-.015em}
   <section id="v-home">
     <section class="strip" id="today"></section>
     <div class="sech"><h2>Binder saya</h2><span class="sub" id="bcount"></span></div>
-    <div class="shelf" id="shelf"></div>
+    <div class="shctl" id="shctl"></div>
+    <div class="shelf c3" id="shelf"></div>
     <div class="foot"><button class="linkbtn" id="backup" style="justify-self:start">Cadangkan koleksi ke file</button><button class="linkbtn" id="rescan" style="justify-self:start">Cari harga semua kartu</button><button class="linkbtn" id="restore" style="justify-self:start">Pulihkan dari file cadangan</button><button class="linkbtn" id="logout" style="justify-self:start" hidden>Keluar</button><input type="file" id="restorefile" accept=".json,application/json" hidden><small>Cadangan berisi daftar kartu, set, kondisi, nilai, dan catatan. Foto tersimpan terpisah di database.</small></div>
   </section>
 
@@ -713,7 +745,7 @@ const GENS=[
 const COVERS=[{n:"Navy",h:222,s:55},{n:"Merah",h:4,s:62},{n:"Emas",h:40,s:72},{n:"Zamrud",h:155,s:50},{n:"Laut",h:195,s:62},{n:"Ungu",h:275,s:48},{n:"Mawar",h:335,s:55},{n:"Grafit",h:215,s:10}];
 const RANKS=[[0,"Pemula"],[25,"Kolektor"],[75,"Ahli Binder"],[150,"Master Binder"],[300,"Elite"],[500,"Champion"],[800,"Legenda"],[1025,"Pokédex Lengkap"]];
 const STANDALONE=true;
-const APPV="v22";
+const APPV="v23";
 const LANGN={jp:"Jepang",id:"Indonesia",en:"Inggris",cn:"China"};
 const FLAGS={jp:"🇯🇵",id:"🇮🇩",en:"🇬🇧",cn:"🇨🇳"}, flagOf=c=>(c&&FLAGS[c.l])||"";
 let shLang="", shLangTouched=false;
@@ -1169,10 +1201,30 @@ function coverMosaic(b){
   const N=Math.min(12,ids.length), pick=[]; for(let i=0;i<N;i++) pick.push(ids[Math.floor(i*ids.length/N)]);
   return '<span class="cmos" aria-hidden="true">'+pick.map(id=>'<img src="'+esc(imgSrc(b.id,id,b.cards[id]))+'" alt="" decoding="async">').join("")+'</span>';
 }
+const tagOf=b=>b.tag||(isDex(b)?"Pokédex":"Kustom");
+let shPref={tag:"all",sort:"made",cols:3};
+try{ const sv=JSON.parse(localStorage.getItem("kang-shelf")||"null"); if(sv){ if(sv.sort) shPref.sort=sv.sort; if(sv.cols===4) shPref.cols=4; if(typeof sv.tag==="string") shPref.tag=sv.tag; } }catch(e){}
+const saveShPref=()=>{ try{ localStorage.setItem("kang-shelf",JSON.stringify(shPref)); }catch(e){} };
+const SHSORT=[["made","Urutan dibuat"],["name","Nama A–Z"],["pct","Progres tertinggi"],["pctlow","Progres terendah"],["val","Nilai tertinggi"],["cnt","Kartu terbanyak"]];
+function shelfList(all){
+  const tags=[...new Set(all.map(tagOf))];
+  if(shPref.tag!=="all"&&!tags.includes(shPref.tag)) shPref.tag="all";
+  let l=shPref.tag==="all"?all.slice():all.filter(b=>tagOf(b)===shPref.tag);
+  const pct=b=>{ const t=totalOf(b); return t?countOf(b)/t:0; };
+  const cmp={made:null,name:(a,b)=>a.name.localeCompare(b.name,"id"),pct:(a,b)=>pct(b)-pct(a),pctlow:(a,b)=>pct(a)-pct(b),val:(a,b)=>valOf(b)-valOf(a),cnt:(a,b)=>countOf(b)-countOf(a)}[shPref.sort];
+  if(cmp) l.sort(cmp);
+  return {l,tags};
+}
+function renderShelfCtl(all,tags){
+  if(all.length<2){ $("#shctl").innerHTML=""; return; }
+  const cnt=t=>all.filter(b=>tagOf(b)===t).length;
+  const chips=tags.length>1?'<div class="chips" role="group" aria-label="Filter label"><button class="chip" data-tag="all" aria-pressed="'+(shPref.tag==="all")+'">Semua <small>'+all.length+'</small></button>'+tags.map(t=>'<button class="chip" data-tag="'+esc(t)+'" aria-pressed="'+(shPref.tag===t)+'">'+esc(t)+' <small>'+cnt(t)+'</small></button>').join("")+'</div>':"";
+  $("#shctl").innerHTML=chips+'<div class="shrow"><select id="shsort" aria-label="Urutkan binder">'+SHSORT.map(([k,n])=>'<option value="'+k+'"'+(shPref.sort===k?" selected":"")+'>'+n+'</option>').join("")+'</select><div class="seg dens" role="group" aria-label="Binder per baris"><button type="button" data-cols="3" aria-pressed="'+(shPref.cols===3)+'" aria-label="3 binder per baris">3</button><button type="button" data-cols="4" aria-pressed="'+(shPref.cols===4)+'" aria-label="4 binder per baris">4</button></div></div>';
+}
 function cover(b){
   const c=colorOf(b), n=countOf(b), t=totalOf(b), p=t?Math.round(n/t*100):0, mos=coverMosaic(b);
   return '<button class="cover'+(mos?" hasm":"")+'" data-b="'+esc(b.id)+'" style="--ch:'+c.h+';--cs:'+c.s+'%" aria-label="Buka binder '+esc(b.name)+', '+n+' dari '+t+' kartu">'
-    +mos+'<span class="spine" aria-hidden="true"></span><span class="ctag">'+esc(b.tag||(isDex(b)?"Pokédex":"Kustom"))+'</span>'
+    +mos+'<span class="spine" aria-hidden="true"></span><span class="ctag">'+esc(tagOf(b))+'</span>'
     +'<b class="ctitle">'+esc(b.name)+'</b>'
     +'<span class="cfoot"><span class="cpct">'+p+'<small>%</small></span><span class="cnum">'+n+' / '+t+'</span><span class="cval">'+rpShort(valOf(b))+'</span><span class="cbar"><i style="width:'+(t?n/t*100:0)+'%"></i></span></span></button>';
 }
@@ -1189,8 +1241,10 @@ function renderHome(){
   const lang=tot?'<div class="langs"><p class="eyebrow">Bahasa kartu</p><div class="lgbar">'+seg+'</div><div class="lggrid">'+cols+'</div>'+(none>0?'<p class="lgnone">'+fmt(pc(none))+'% belum diisi bahasanya</p>':"")+'</div>':"";
   $("#worth").innerHTML='<div class="wl"><span class="eyebrow">Nilai koleksi</span><b class="wv">'+rp(tv)+'</b></div><button type="button" class="btn" id="bulkb">Perbarui harga</button>'+lang;
   renderToday(list);
-  $("#bcount").textContent=list.length?list.length+" binder":"";
-  $("#shelf").innerHTML=list.map(cover).join("")+'<button class="cover new" id="newb"><span><b>+ Binder baru</b><br><small>Tema koleksi lain</small></span></button>';
+  const sl=shelfList(list); renderShelfCtl(list,sl.tags);
+  $("#bcount").textContent=list.length?(sl.l.length<list.length?sl.l.length+" dari "+list.length+" binder":list.length+" binder"):"";
+  $("#shelf").className="shelf c"+shPref.cols;
+  $("#shelf").innerHTML=sl.l.map(cover).join("")+'<button class="cover new" id="newb"><span><b>+ Binder baru</b><br><small>Tema koleksi lain</small></span></button>';
 }
 function slot(b,id,c){
   const nm=nameOf(b,id), src=c?imgSrc(b.id,id,c):"", w=!c&&b.want&&b.want[id];
@@ -1859,6 +1913,8 @@ $("#shelf").addEventListener("click",e=>{
   if(e.target.closest("#newb")){ openNew(); return; }
   const x=e.target.closest("[data-b]"); if(x) openBinder(x.dataset.b,1);
 });
+$("#shctl").addEventListener("click",e=>{ const t=e.target.closest("[data-tag]"), c=e.target.closest("[data-cols]"); if(t){ shPref.tag=t.dataset.tag; } else if(c){ shPref.cols=Number(c.dataset.cols)===4?4:3; } else return; saveShPref(); renderHome(); });
+$("#shctl").addEventListener("change",e=>{ if(e.target.id==="shsort"){ shPref.sort=e.target.value; saveShPref(); renderHome(); } });
 $("#today").addEventListener("click",e=>{ const m=e.target.closest("[data-sm]"); if(m){ stripMode=m.dataset.sm; renderToday(sorted()); return; } const t=e.target.closest("[data-tb]"); if(t) openBinder(t.dataset.tb,Number(t.dataset.tp)||1); });
 const gridEl=$("#grid");
 gridEl.addEventListener("click",e=>{
