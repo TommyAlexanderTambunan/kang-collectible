@@ -499,6 +499,12 @@ h1,h2,h3{font-weight:700;letter-spacing:-.015em}
 .cover .spine{z-index:3}
 .cover.hasm .ctag,.cover.hasm .ctitle,.cover.hasm .cfoot{position:relative;z-index:2}
 .cover.hasm .ctitle{text-shadow:0 1px 8px rgba(0,0,0,.45)}
+.worth{flex-wrap:wrap}
+.pstats{flex-basis:100%;display:grid;gap:11px;margin-top:16px}
+.ps{display:grid;grid-template-columns:1fr auto;gap:5px 10px;align-items:baseline;font-size:13.5px;font-weight:600}
+.ps b{font-weight:700;font-variant-numeric:tabular-nums}
+.ps i{grid-column:1/-1;height:4px;border-radius:99px;background:var(--line);position:relative;overflow:hidden}
+.ps i::before{content:"";position:absolute;inset:0;width:var(--w);background:var(--accent);border-radius:99px}
 </style>
 
 </head><body>
@@ -672,7 +678,7 @@ h1,h2,h3{font-weight:700;letter-spacing:-.015em}
 <div id="psheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="ps-t" hidden>
   <h2 id="ps-t">Cari harga semua kartu</h2>
   <p class="hint" id="ps-info"></p>
-  <div class="seg" role="group" aria-label="Cakupan pencarian"><button type="button" id="ps-new" aria-pressed="true">Yang belum berharga</button><button type="button" id="ps-all" aria-pressed="false">Semua kartu</button></div>
+  <div class="seg" role="group" aria-label="Cakupan pencarian"><button type="button" id="ps-new" aria-pressed="true">Yang belum memiliki harga</button><button type="button" id="ps-all" aria-pressed="false">Semua kartu</button></div>
   <div class="bar"><i id="ps-bar"></i></div>
   <p class="hint" id="ps-st" role="status" style="white-space:pre-line"></p>
   <div class="acts"><button type="button" class="btn" data-close>Tutup</button><button type="button" class="btn primary" id="ps-go">Mulai</button></div>
@@ -701,7 +707,7 @@ const GENS=[
 const COVERS=[{n:"Navy",h:222,s:55},{n:"Merah",h:4,s:62},{n:"Emas",h:40,s:72},{n:"Zamrud",h:155,s:50},{n:"Laut",h:195,s:62},{n:"Ungu",h:275,s:48},{n:"Mawar",h:335,s:55},{n:"Grafit",h:215,s:10}];
 const RANKS=[[0,"Pemula"],[25,"Kolektor"],[75,"Ahli Binder"],[150,"Master Binder"],[300,"Elite"],[500,"Champion"],[800,"Legenda"],[1025,"Pokédex Lengkap"]];
 const STANDALONE=true;
-const APPV="v19";
+const APPV="v20";
 const LANGN={jp:"Jepang",id:"Indonesia",en:"Inggris",cn:"China"};
 const FLAGS={jp:"🇯🇵",id:"🇮🇩",en:"🇬🇧",cn:"🇨🇳"}, flagOf=c=>(c&&FLAGS[c.l])||"";
 let shLang="", shLangTouched=false;
@@ -1148,7 +1154,7 @@ function renderToday(list){
     const src=imgSrc(b.id,id,c), cap=stripMode==="new"?when(c.t):rpShort(c.v);
     return '<button class="sc" data-tb="'+esc(b.id)+'" data-tp="'+pageOfId(b,id)+'"><span class="mini own'+(src?" has":"")+'" style="--h:'+hueFor(b,id)+'">'+(src?'<img src="'+esc(src)+'" alt="" loading="lazy" decoding="async">':"")+'</span><span><b>'+esc(nameOf(b,id))+'</b><small>'+cap+'</small></span></button>';
   }).join("");
-  const empty=stripMode==="new"?"Kartu yang kamu tambahkan akan muncul di sini.":"Belum ada kartu berharga. Gunakan Cari harga semua kartu di bagian bawah.";
+  const empty=stripMode==="new"?"Kartu yang kamu tambahkan akan muncul di sini.":"Belum ada kartu yang memiliki harga. Gunakan Cari harga semua kartu di bagian bawah.";
   $("#today").innerHTML=list.length?'<div class="stabs" role="group" aria-label="Urutan kartu"><button data-sm="new" aria-pressed="'+(stripMode==="new")+'">Terbaru</button><button data-sm="top" aria-pressed="'+(stripMode==="top")+'">Termahal</button></div>'+(cards?'<div class="srow">'+cards+'</div>':'<p class="sempty">'+empty+'</p>'):"";
 }
 function coverMosaic(b){
@@ -1167,9 +1173,12 @@ function cover(b){
 function renderHome(){
   const list=sorted(), n=totalOwned();
   $("#h-cnt").textContent=n;
-  $("#h-lbl").textContent="kartu terkumpul di "+list.length+" binder";
-  const tv=totalValue(), pc=list.reduce((a,b)=>a+pricedOf(b),0);
-  $("#worth").innerHTML='<div class="wl"><span class="eyebrow">Nilai koleksi</span><b class="wv">'+rp(tv)+'</b><small>'+pc+' dari '+n+' kartu sudah berharga</small></div><button type="button" class="btn" id="bulkb">Perbarui harga</button>';
+  $("#h-lbl").textContent="kartu terkumpul";
+  const tv=totalValue(); let st={h:0,f:0,s:0,l:0,t:0};
+  list.forEach(b=>Object.keys(b.cards).forEach(k=>{ const c=b.cards[k]; if(!c) return; st.t++; if(c.v>0) st.h++; if(c.i||localImg[b.id+":"+k]) st.f++; if(c.s) st.s++; if(c.l) st.l++; }));
+  const pct=x=>st.t?Math.round(x/st.t*100):0;
+  const rows=[["Sudah memiliki harga",st.h],["Punya foto",st.f],["Set dan nomor terisi",st.s],["Bahasa terisi",st.l]].map(([l,x])=>'<div class="ps"><span>'+l+'</span><b>'+pct(x)+'%</b><i style="--w:'+pct(x)+'%"></i></div>').join("");
+  $("#worth").innerHTML='<div class="wl"><span class="eyebrow">Nilai koleksi</span><b class="wv">'+rp(tv)+'</b></div><button type="button" class="btn" id="bulkb">Perbarui harga</button>'+(st.t?'<div class="pstats">'+rows+'</div>':"");
   renderToday(list);
   $("#bcount").textContent=list.length?list.length+" binder":"";
   $("#shelf").innerHTML=list.map(cover).join("")+'<button class="cover new" id="newb"><span><b>+ Binder baru</b><br><small>Tema koleksi lain</small></span></button>';
@@ -1287,7 +1296,7 @@ function renderProg(){
   }).join(""):"";
   const priced=Object.keys(b.cards).filter(k=>b.cards[k].v>0).map(k=>[Number(k),b.cards[k].v]).sort((x,y)=>y[1]-x[1]);
   const sum=priced.reduce((a,x)=>a+x[1],0);
-  $("#valbox").innerHTML=priced.length?'<div class="valbox"><p class="eyebrow">Total ('+priced.length+' kartu berharga)</p><div class="vn">'+rp(sum)+'</div><ul>'+priced.slice(0,3).map(x=>'<li><span>'+esc(nameOf(b,x[0]))+'</span><span>'+rp(x[1])+'</span></li>').join("")+'</ul></div>':'<p class="hint">Isi kolom Nilai (Rp) di lembar kartu untuk melihat total dan kartu termahal.</p>';
+  $("#valbox").innerHTML=priced.length?'<div class="valbox"><p class="eyebrow">Total ('+priced.length+' kartu memiliki harga)</p><div class="vn">'+rp(sum)+'</div><ul>'+priced.slice(0,3).map(x=>'<li><span>'+esc(nameOf(b,x[0]))+'</span><span>'+rp(x[1])+'</span></li>').join("")+'</ul></div>':'<p class="hint">Isi kolom Nilai (Rp) di lembar kartu untuk melihat total dan kartu termahal.</p>';
 }
 function applyView(){
   for(const k of ["home","binder","list","prog"]) $("#v-"+k).hidden=(k!==view);
@@ -1774,7 +1783,7 @@ function bulkInfo(){
   if(bulk.run) return;
   const {jobs,sk}=bulkJobs();
   $("#ps-info").textContent=jobs.length+" kartu akan dicari hartanya"+(jobs.length?" (sekitar "+Math.ceil(jobs.length*5/2/60)+" menit)":"")+". "
-    +(sk.nonum?sk.nonum+" kartu dilewati karena set dan nomornya belum terisi. ":"")+(sk.has?sk.has+" kartu sudah berharga. ":"")
+    +(sk.nonum?sk.nonum+" kartu dilewati karena set dan nomornya belum terisi. ":"")+(sk.has?sk.has+" kartu sudah memiliki harga. ":"")
     +"Tiap kartu memakai 1 kredit Serper. Biarkan aplikasi tetap terbuka sampai selesai. Hasil disimpan satu per satu, jadi kalau terhenti tinggal lanjutkan.";
   $("#ps-go").disabled=!jobs.length;
   $("#ps-new").setAttribute("aria-pressed",String(bulk.scope==="new")); $("#ps-all").setAttribute("aria-pressed",String(bulk.scope==="all"));
