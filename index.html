@@ -500,14 +500,17 @@ h1,h2,h3{font-weight:700;letter-spacing:-.015em}
 .cover.hasm .ctag,.cover.hasm .ctitle,.cover.hasm .cfoot{position:relative;z-index:2}
 .cover.hasm .ctitle{text-shadow:0 1px 8px rgba(0,0,0,.45)}
 .worth{flex-wrap:wrap}
-.rings{flex-basis:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:20px}
-.rg{display:grid;justify-items:center;gap:8px}
-.rgc{position:relative;display:grid;place-items:center;width:62px;height:62px;border-radius:50%;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--line) 0)}
-.rgc::before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--bg)}
-.rgc b{position:relative;font-size:15px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.rgc small{font-size:10px;font-weight:700;margin-left:1px;color:var(--muted)}
-.rg.full .rgc{background:var(--good)}
-.rgl{font-size:12px;font-weight:600;color:var(--muted);text-align:center;line-height:1.2}
+.langs{flex-basis:100%;margin-top:22px}
+.lgbar{display:flex;height:10px;margin:10px 0 16px;border-radius:99px;overflow:hidden;background:var(--line);gap:2px}
+.lgbar i{display:block;height:100%;min-width:0}
+.lg-jp{background:#D64550}.lg-id{background:#2F7DD1}.lg-cn{background:#E0A324}.lg-en{background:#3FA796}
+.lggrid{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}
+.lgi{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:2px 8px}
+.lgd{width:9px;height:9px;border-radius:50%;align-self:center}
+.lgn{font-size:13px;font-weight:600;color:var(--muted)}
+.lgi b{grid-column:2;font-size:26px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.1}
+.lgi small{font-size:13px;margin-left:1px;color:var(--muted);font-weight:700}
+.lgnone{margin:14px 0 0;font-size:12.5px;color:var(--muted);font-weight:500}
 </style>
 
 </head><body>
@@ -710,7 +713,7 @@ const GENS=[
 const COVERS=[{n:"Navy",h:222,s:55},{n:"Merah",h:4,s:62},{n:"Emas",h:40,s:72},{n:"Zamrud",h:155,s:50},{n:"Laut",h:195,s:62},{n:"Ungu",h:275,s:48},{n:"Mawar",h:335,s:55},{n:"Grafit",h:215,s:10}];
 const RANKS=[[0,"Pemula"],[25,"Kolektor"],[75,"Ahli Binder"],[150,"Master Binder"],[300,"Elite"],[500,"Champion"],[800,"Legenda"],[1025,"Pokédex Lengkap"]];
 const STANDALONE=true;
-const APPV="v21";
+const APPV="v22";
 const LANGN={jp:"Jepang",id:"Indonesia",en:"Inggris",cn:"China"};
 const FLAGS={jp:"🇯🇵",id:"🇮🇩",en:"🇬🇧",cn:"🇨🇳"}, flagOf=c=>(c&&FLAGS[c.l])||"";
 let shLang="", shLangTouched=false;
@@ -1177,11 +1180,14 @@ function renderHome(){
   const list=sorted(), n=totalOwned();
   $("#h-cnt").textContent=n;
   $("#h-lbl").textContent="";
-  const tv=totalValue(); let st={h:0,f:0,s:0,l:0,t:0};
-  list.forEach(b=>Object.keys(b.cards).forEach(k=>{ const c=b.cards[k]; if(!c) return; st.t++; if(c.v>0) st.h++; if(c.i||localImg[b.id+":"+k]) st.f++; if(c.s) st.s++; if(c.l) st.l++; }));
-  const pct=x=>st.t?Math.round(x/st.t*100):0;
-  const rows=[["Harga",st.h,"memiliki harga"],["Foto",st.f,"punya foto"],["Set & nomor",st.s,"set dan nomor terisi"],["Bahasa",st.l,"bahasa terisi"]].map(([l,x,a])=>{ const v=pct(x); return '<div class="rg'+(v===100?" full":"")+'" role="img" aria-label="'+v+' persen kartu '+a+'"><span class="rgc" style="--p:'+v+'"><b>'+v+'<small>%</small></b></span><span class="rgl">'+l+'</span></div>'; }).join("");
-  $("#worth").innerHTML='<div class="wl"><span class="eyebrow">Nilai koleksi</span><b class="wv">'+rp(tv)+'</b></div><button type="button" class="btn" id="bulkb">Perbarui harga</button>'+(st.t?'<div class="rings">'+rows+'</div>':"");
+  const tv=totalValue(); const LG=[["jp","Jepang"],["id","Indonesia"],["cn","China"],["en","Inggris"]], cnt={jp:0,id:0,cn:0,en:0}; let tot=0;
+  list.forEach(b=>Object.keys(b.cards).forEach(k=>{ const c=b.cards[k]; if(!c) return; tot++; if(cnt[c.l]!==undefined) cnt[c.l]++; }));
+  const pc=x=>tot?x/tot*100:0, fmt=x=>{ const r=Math.round(x*10)/10; return (r%1?r.toFixed(1).replace(".",","):String(r)); };
+  const none=tot-LG.reduce((a,[k])=>a+cnt[k],0);
+  const seg=LG.map(([k])=>'<i class="lg-'+k+'" style="width:'+pc(cnt[k])+'%"></i>').join("");
+  const cols=LG.map(([k,n])=>'<div class="lgi" role="img" aria-label="'+fmt(pc(cnt[k]))+' persen kartu berbahasa '+n+'"><span class="lgd lg-'+k+'"></span><span class="lgn">'+FLAGS[k]+" "+n+'</span><b>'+fmt(pc(cnt[k]))+'<small>%</small></b></div>').join("");
+  const lang=tot?'<div class="langs"><p class="eyebrow">Bahasa kartu</p><div class="lgbar">'+seg+'</div><div class="lggrid">'+cols+'</div>'+(none>0?'<p class="lgnone">'+fmt(pc(none))+'% belum diisi bahasanya</p>':"")+'</div>':"";
+  $("#worth").innerHTML='<div class="wl"><span class="eyebrow">Nilai koleksi</span><b class="wv">'+rp(tv)+'</b></div><button type="button" class="btn" id="bulkb">Perbarui harga</button>'+lang;
   renderToday(list);
   $("#bcount").textContent=list.length?list.length+" binder":"";
   $("#shelf").innerHTML=list.map(cover).join("")+'<button class="cover new" id="newb"><span><b>+ Binder baru</b><br><small>Tema koleksi lain</small></span></button>';
