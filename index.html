@@ -558,7 +558,7 @@ h1,h2,h3{font-weight:700;letter-spacing:-.015em}
 .lrb i{display:block;height:100%;border-radius:99px}
 .lr b{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
 .lr small{font-size:11px;margin-left:1px;color:var(--muted)}
-.fl-jp{background:#BC002D}
+.fl-jp{background:radial-gradient(circle at 50% 50%,#BC002D 0 3.6px,#FFFFFF 4.1px);box-shadow:inset 0 0 0 1px rgba(128,128,128,.35)}
 .fl-id{background:linear-gradient(#E70011 50%,#FFFFFF 50%);box-shadow:inset 0 0 0 1px rgba(128,128,128,.35)}
 .fl-cn{background:linear-gradient(90deg,#DE2910 84%,#FFDE00 84%)}
 .fl-en{background:linear-gradient(#012169 34%,#C8102E 34% 66%,#012169 66%)}
@@ -786,7 +786,7 @@ const GENS=[
 const COVERS=[{n:"Navy",h:222,s:55},{n:"Merah",h:4,s:62},{n:"Emas",h:40,s:72},{n:"Zamrud",h:155,s:50},{n:"Laut",h:195,s:62},{n:"Ungu",h:275,s:48},{n:"Mawar",h:335,s:55},{n:"Grafit",h:215,s:10}];
 const RANKS=[[0,"Pemula"],[25,"Kolektor"],[75,"Ahli Binder"],[150,"Master Binder"],[300,"Elite"],[500,"Champion"],[800,"Legenda"],[1025,"Pokédex Lengkap"]];
 const STANDALONE=true;
-const APPV="v30";
+const APPV="v31";
 const LANGN={jp:"Jepang",id:"Indonesia",en:"Inggris",cn:"China"};
 const FLAGS={jp:"🇯🇵",id:"🇮🇩",en:"🇬🇧",cn:"🇨🇳"}, flagOf=c=>(c&&FLAGS[c.l])||"";
 let shLang="", shLangTouched=false;
